@@ -20,7 +20,7 @@ namespace DidYouSeeThat
         private const string PluginGUID = PluginAuthor + "." + PluginName;
         private const string PluginAuthor = "kina";
         private const string PluginName = "DidYouSeeThat";
-        private const string PluginVersion = "1.0.2";
+        private const string PluginVersion = "1.0.3";
         
         public static DidYouSeeThat instance;
         public GameObject lookerControllerPrefab;
@@ -33,6 +33,8 @@ namespace DidYouSeeThat
         public AssetBundle skeleBundle;
 
         public ConfigEntry<float> lookerChance;
+        public ConfigEntry<float> lookerBWTime;
+        public ConfigEntry<bool> lookerPauseTime;
         
         private static bool UHRInstalled => Chainloader.PluginInfos.ContainsKey("iDeathHD.UnityHotReload");
         
@@ -43,6 +45,8 @@ namespace DidYouSeeThat
             instance = this;
 
             lookerChance = Config.Bind("DidYouSeeThat", "odds for the looker ..,,.,", 0.1f, "odds for :eyes: .,,. 1 = 1%.,..,");
+            lookerBWTime = Config.Bind("DidYouSeeThat", "black and white time for looker ..,,.,", 3f, "time in seconds .,.,.,");
+            lookerPauseTime = Config.Bind("DidYouSeeThat", "looker stops time ..,,.,", true, "whether looker pauses time .,,,.");
             
             skeleBundle = AssetBundle.LoadFromFile(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Info.Location)!, "skelebundle"));
             eyes = skeleBundle.LoadAsset<Sprite>("eyes");
