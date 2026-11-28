@@ -71,7 +71,7 @@ public class deadDroneTracker : NetworkBehaviour, IHologramContentProvider
         {
             if (field) return field;
             
-            field = DroneRepairBeacon.DroneIndicatorVFX.InstantiateClone("Drone Repair Beacon Hologram", false);
+            field = Instantiate(DroneRepairBeacon.DroneIndicatorVFX);
             UpdateSprite();
             return field;
         }

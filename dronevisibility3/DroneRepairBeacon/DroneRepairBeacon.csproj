@@ -41,9 +41,4 @@
 	    <HintPath>..\libs\UnityHotReload.dll</HintPath>
 	  </Reference>
 	</ItemGroup>
-
-	<Target Name="PostBuild" AfterTargets="PostBuildEvent">
-	  <Exec Command="cp -r &quot;/run/media/icebrah/buh/github/code-mods/dronevisibility3/DroneRepairBeacon/bin/Debug/netstandard2.1/DroneRepairBeacon.dll&quot; &quot;/run/media/icebrah/buh/gale/riskofrain2/profiles/local/BepInEx/plugins/icebro-DroneRepairBeacon/DroneRepairBeacon.dll&quot;&#xA;cp -r &quot;/run/media/icebrah/buh/github/code-mods/dronevisibility3/DroneRepairBeacon/bin/Debug/netstandard2.1/DroneRepairBeacon.pdb&quot; &quot;/run/media/icebrah/buh/gale/riskofrain2/profiles/local/BepInEx/plugins/icebro-DroneRepairBeacon/DroneRepairBeacon.pdb&quot;" />
-	</Target>
-
 </Project>

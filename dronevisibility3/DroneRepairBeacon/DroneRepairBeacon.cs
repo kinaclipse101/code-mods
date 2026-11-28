@@ -30,10 +30,10 @@ namespace DroneRepairBeacon
         private const string PluginGUID = PluginAuthor + "." + PluginName;
         private const string PluginAuthor = "icebro";
         private const string PluginName = "DroneRepairBeacon";
-        private const string PluginVersion = "1.0.4";
+        private const string PluginVersion = "1.0.5";
 
         private static bool UHRInstalled => Chainloader.PluginInfos.ContainsKey("iDeathHD.UnityHotReload");
-        private static bool SS2Installed => Chainloader.PluginInfos.ContainsKey("com.TeamMoonstorm");
+        private static bool SS2Installed => Chainloader.PluginInfos.ContainsKey("com.TeamMoonstorm.Starstorm2");
 
         public static GameObject DroneIndicatorHologram;
         public static GameObject DroneIndicatorVFX;
@@ -41,6 +41,7 @@ namespace DroneRepairBeacon
         public static Material[] droneIndicatorMaterials = [];
         public static List<Sprite> specificDroneIndicatorSprites = []; 
         public static Material[] specificDroneIndicatorMaterials = []; 
+        
         public static ConfigEntry<float> displayDistance;
         public static ConfigEntry<float> helpScale;
         private static ConfigEntry<string> DeathTokenConfigs;
@@ -49,6 +50,7 @@ namespace DroneRepairBeacon
         public static ConfigEntry<bool> customDroneSprites;
         private static ConfigEntry<bool> alwaysShowHelp;
         private static ConfigEntry<bool> alwaysShowHelpAllowTurrets;
+        
         public static AssetBundle assetbundle;
         public static Material baseMat;
 
@@ -73,7 +75,7 @@ namespace DroneRepairBeacon
             }
             
             Log.Debug(" ss 2 install ");
-            Log.Debug(Chainloader.PluginInfos.ContainsKey("com.TeamMoonstorm"));
+            Log.Debug(Chainloader.PluginInfos.ContainsKey("com.TeamMoonstorm.Starstorm2"));
             if (SS2Installed)
             {
                 Log.Debug("ss2 !!");
@@ -130,12 +132,7 @@ namespace DroneRepairBeacon
             projector.contentProvider = DroneIndicatorHologram.AddComponent<deadDroneTracker>();
             projector.displayDistance = displayDistance.Value;
             DroneIndicatorHologram.RegisterNetworkPrefab();
-            
-            //NetworkingAPI.RegisterMessageType<deadDroneTracker.recieveMessageID>();
-            //NetworkingAPI.RegisterMessageType<deadDroneTracker.sendMessageID>();
         }
-        
-        
         
         #region Hooks
         private void Hook()
@@ -143,6 +140,43 @@ namespace DroneRepairBeacon
             On.RoR2.SummonMasterBehavior.OnEnable += SummonMasterBehaviorOnOnEnable;
             IL.EntityStates.Drone.DeathState.OnImpactServer += DeathStateOnOnImpactServer;
             IL.RoR2.Hologram.HologramProjector.UpdateForViewer += HologramProjectorOnUpdateForViewer;
+            IL.RoR2.Hologram.HologramProjector.BuildHologram += HologramProjectorOnBuildHologram;
+        }
+
+        private void HologramProjectorOnBuildHologram(ILContext il)
+        {
+            Log.Debug("tryings il hook hologram updater ,,.");
+            ILCursor c = new(il);
+            
+            /*
+           // hologramContentInstance.transform.localScale = Vector3.one;
+               IL_0089: ldarg.0
+               IL_008a: ldfld class [UnityEngine.CoreModule]UnityEngine.GameObject RoR2.Hologram.HologramProjector::hologramContentInstance
+               IL_008f: callvirt instance class [UnityEngine.CoreModule]UnityEngine.Transform [UnityEngine.CoreModule]UnityEngine.GameObject::get_transform()
+               IL_0094: call valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 [UnityEngine.CoreModule]UnityEngine.Vector3::get_one()
+               IL_0099: callvirt instance void [UnityEngine.CoreModule]UnityEngine.Transform::set_localScale(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
+            */
+            
+            if (c.TryGotoNext(MoveType.After,
+                    x => x.MatchLdarg(out _), 
+                    x => x.MatchLdfld<RoR2.Hologram.HologramProjector>(nameof(HologramProjector.hologramContentInstance)),
+                    x => x.MatchCallOrCallvirt<UnityEngine.GameObject>("get_transform"),
+                    x => x.MatchCallOrCallvirt<UnityEngine.Vector3>("get_one"),
+                    x => x.MatchCallOrCallvirt<UnityEngine.Transform>("set_localScale")))
+            {
+                c.Emit(OpCodes.Ldarg_0); // load self.,. 
+                c.EmitDelegate<Action<HologramProjector>>((hologramProjector) =>
+                    {
+                        Log.Debug(hologramProjector.hologramContentInstance.name);
+                        if (hologramProjector.hologramContentInstance.name != "DroneIndicatorVFX(Clone)(Clone)") return;
+                        
+                        hologramProjector.hologramContentInstance.transform.localScale = Vector3.zero;
+                        hologramProjector.hologramContentInstance.GetComponent<ObjectScaleCurve>().baseScale = Vector3.one;
+                    }
+                );
+
+                Log.Debug("added il hook to hologram updater !!");
+            }
         }
 
         private void SummonMasterBehaviorOnOnEnable(On.RoR2.SummonMasterBehavior.orig_OnEnable orig, SummonMasterBehavior self)
@@ -203,17 +237,15 @@ namespace DroneRepairBeacon
                 c.EmitDelegate<Action<HologramProjector>>(
                     (hologramProjector) =>
                     {
-                        if (hologramProjector.name == "DroneIndicatorHologram(Clone)") // its either this or get component every frame get off my back !!
-                        {
-                            Transform hologram = hologramProjector.transform.GetChild(0).GetChild(0);
-                            if (hologram != null)
-                            {
-                                Quaternion targetQuat = Quaternion.Euler(new Vector3(0, hologram.eulerAngles.y, 0));
-                                targetQuat.x = 0;
-                                targetQuat.z = 0;
-                                hologram.transform.rotation = targetQuat;
-                            }
-                        }
+                        if (hologramProjector.name != "DroneIndicatorHologram(Clone)") return; // its either this or get component every frame get off my back !!
+                        
+                        Transform hologram = hologramProjector.transform.GetChild(0).GetChild(0);
+                        if (!hologram) return;
+                            
+                        Quaternion targetQuat = Quaternion.Euler(new Vector3(0, hologram.eulerAngles.y, 0));
+                        targetQuat.x = 0;
+                        targetQuat.z = 0;
+                        hologram.transform.rotation = targetQuat;
                     }
                 );
 
