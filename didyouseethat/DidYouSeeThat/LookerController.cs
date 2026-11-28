@@ -16,7 +16,6 @@ public class LookerController : NetworkBehaviour
     
     public void OnEnable()
     {
-        Log.Debug("OnEnable");
         DontDestroyOnLoad(gameObject);
     }
 
@@ -29,7 +28,6 @@ public class LookerController : NetworkBehaviour
             timeout = -1;
             Time.timeScale = 1;
 
-            //RemoveOverlay();
             RpcRemoveOverlay();
         }
     }
@@ -50,14 +48,14 @@ public class LookerController : NetworkBehaviour
 
         if (Mathf.Approximately(timeout, -1) && Run.instance && Random.Range(0f, 100f) < DidYouSeeThat.instance.lookerChance.Value)
         {
-            //ActivateLooker();
             RpcActivateLooker();
         }
     }
 
     public void ActivateLooker()
     {
-        timeout = Time.unscaledTime + 3;
+        timeout = Time.unscaledTime + DidYouSeeThat.instance.lookerBWTime.Value + 1;
+        Log.Debug(timeout);
         overlayController = HudOverlayManager.AddOverlay(LocalUserManager.GetFirstLocalUser().cachedBodyObject, new OverlayCreationParams
         {
             prefab = DidYouSeeThat.instance.lookerOverlayPrefab,
@@ -68,7 +66,6 @@ public class LookerController : NetworkBehaviour
     [ClientRpc]
     public void RpcActivateLooker()
     {
-        Log.Debug("RpcActivateLooker");
         ActivateLooker();
     }
 
@@ -81,7 +78,6 @@ public class LookerController : NetworkBehaviour
     [ClientRpc]
     public void RpcRemoveOverlay()
     {
-        Log.Debug("RpcRemoveOverlay");
         RemoveOverlay();
     }
 }

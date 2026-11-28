@@ -22,6 +22,6 @@ public class SkeleRunner : MonoBehaviour
         gameObject.GetComponent<LookerTargetViewer>().enabled = true;
         Destroy(skeleton);
         timer = -9999999999999;
-        Time.timeScale = 0;
+        Time.timeScale = DidYouSeeThat.instance.lookerPauseTime.Value ? 0 : 1;
     }
 }
