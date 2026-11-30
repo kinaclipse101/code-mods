@@ -1,0 +1,9 @@
+﻿{
+	"name": "SolusBottomSurgery",
+	"version_number": "1.0.0",
+	"website_url": "https://github.com/kinaclipse101/code-mods/tree/main/solushatesbottoms",
+	"description": "removes the lazer grid attack variation during the solus wing fight that starts at the floor and goes to the ceiling ,.., dahlia request ,..,,.",
+	"dependencies": [
+		"bbepis-BepInExPack-5.4.2122"
+	]
+}
