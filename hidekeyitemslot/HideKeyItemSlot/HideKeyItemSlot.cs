@@ -1,5 +1,6 @@
 using BepInEx;
 using HarmonyLib;
+using MonoMod.Cil;
 using RoR2;
 using RoR2.UI;
 
@@ -11,7 +12,7 @@ namespace HideKeyItemSlot
         private const string PluginGUID = PluginAuthor + "." + PluginName;
         private const string PluginAuthor = "kina";
         private const string PluginName = "HideKeyItemSlot";
-        private const string PluginVersion = "1.0.1";
+        private const string PluginVersion = "1.0.2";
         
         public void Awake()
         {
@@ -24,40 +25,34 @@ namespace HideKeyItemSlot
         [HarmonyPatch]
         public class DisableKeyItemSlotObject
         {
-            [HarmonyPatch(typeof(HUD), "OnEnable")]
-            [HarmonyPostfix]
-            public static void DisableGameObject(HUD __instance)
+            [HarmonyPatch(typeof(RoR2.UI.KeyItemIcon), "ShouldDisplayKeyItemSlot")]
+            [HarmonyILManipulator]
+            public static void DisableGameObject(ILContext il)
             {
-                __instance.keyItemIcon.gameObject.SetActive(false);
+                var c = new ILCursor(il);
                 
-                __instance.onTargetMasterDiscovered += master =>
-                {
-                    if (!master.inventory) return;
+                /* // return Run.instance.availableKeyItemsDropList.Count > 0;
+                   IL_0027: call class RoR2.Run RoR2.Run::get_instance()
+                   IL_002c: ldfld class [netstandard]System.Collections.Generic.List`1<valuetype RoR2.PickupIndex> RoR2.Run::availableKeyItemsDropList
+                   IL_0031: callvirt instance int32 class [netstandard]System.Collections.Generic.List`1<valuetype RoR2.PickupIndex>::get_Count()
+                   IL_0036: ldc.i4.0
+                   IL_0037: cgt
+                   IL_0039: ret
+                 */
 
-                    if (master.inventory.keyItemIndex != KeyItemIndex.None)
-                    {
-                        __instance.keyItemIcon.gameObject.SetActive(true);
-                        return;
-                    }
-
-                    master.inventory.onKeyItemAddedClient += EnableKeySlotObject;
-                };
-                
-                __instance.onTargetMasterLost += master =>
+                if (c.TryGotoNext(MoveType.Before,
+                        x => x.MatchCallOrCallvirt<RoR2.Run>("get_instance"),
+                        x => x.MatchLdfld<RoR2.Run>("availableKeyItemsDropList"),
+                        x => x.MatchCallOrCallvirt(out _),
+                        x => x.MatchLdcI4(out _),
+                        x => x.MatchCgt()))
                 {
-                    if(master.inventory)
-                        master.inventory.onKeyItemAddedClient -= EnableKeySlotObject;
-                };
-                
-                return;
-                
-                void EnableKeySlotObject(KeyItemIndex obj)
-                {
-                    if(!__instance || !__instance.keyItemIcon)
-                        Log.Debug("hud/key slot was null ,.");
-                    
-                    __instance?.keyItemIcon?.gameObject.SetActive(true);
+                    c.RemoveRange(6);
                 }
+                else
+                {
+                    Log.Error("couldnt ilpatch");
+                } 
             }
         }
     }

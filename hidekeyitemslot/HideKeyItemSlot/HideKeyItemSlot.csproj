@@ -9,14 +9,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="BepInEx.Analyzers" Version="1.0.0">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-		</PackageReference>
-
-		<PackageReference Include="BepInEx.Core" Version="5.4.21" />
-
-		<PackageReference Include="UnityEngine.Modules" Version="2021.3.33" IncludeAssets="compile" />
+		<PackageReference Include="MMHOOK.RoR2" Version="2026.10.8" />
+		<PackageReference Include="RoR2BepInExPack" Version="1.50.1" />
 		<PackageReference Include="xiaoxiao921-UnityHotReload" Version="1.0.1" />
 	</ItemGroup>
 
