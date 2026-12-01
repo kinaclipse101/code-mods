@@ -12,7 +12,7 @@ namespace enforcerstareslovinglyintoyoureyes
         private const string PluginGUID = PluginAuthor + "." + PluginName;
         private const string PluginAuthor = "kina";
         private const string PluginName = "enforcerstareslovinglyintoyoureyes";
-        private const string PluginVersion = "1.0.0";
+        private const string PluginVersion = "1.0.1";
         
         private static AssetBundle oldIconBundle;
         
@@ -21,12 +21,16 @@ namespace enforcerstareslovinglyintoyoureyes
             Log.Init(Logger);
             
             oldIconBundle = AssetBundle.LoadFromFile(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Info.Location)!, "enforcerstareslovinglyintoyoureyes"));
+            
+            RoR2Application.onLoadFinished += OnLoadFinished;
         }
 
-        [SystemInitializer(typeof(BodyCatalog))]
-        public static void ChangeEnforcerIcon()
+        private void OnLoadFinished()
         {
-            DLC4Content.BodyPrefabs.Enforcer2Body.portraitIcon = oldIconBundle.LoadAsset<Texture>("texEnforcer2BodyIconOld");
+            if (DLC4Content.BodyPrefabs.Enforcer2Body != null && oldIconBundle != null)
+            {
+                DLC4Content.BodyPrefabs.Enforcer2Body.portraitIcon = oldIconBundle.LoadAsset<Texture>("texEnforcer2BodyIconOld");
+            }
         }
     }
 }
