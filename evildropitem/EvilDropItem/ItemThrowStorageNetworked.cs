@@ -28,7 +28,7 @@ public class ItemThrowStorageNetworked : NetworkBehaviour
         var characterBody = GetComponent<CharacterMaster>().GetBody();
         var throwStorage = characterBody.master.gameObject.GetComponent<ItemThrowStorageNetworked>();
         
-        if(characterBody.skillLocator.primary.skillDef != EvilDropItem.primaryThrowItemDefOverride)
+        if(characterBody.skillLocator.primary.skillDef != EvilDropItem.primaryThrowItemDefOverride && throwStorage.itemIndexes.Count > 0)
             characterBody.skillLocator.primary.SetSkillOverride(this, EvilDropItem.primaryThrowItemDefOverride, GenericSkill.SkillOverridePriority.Contextual);
         else if (throwStorage.itemIndexes.Count == 0)
         {

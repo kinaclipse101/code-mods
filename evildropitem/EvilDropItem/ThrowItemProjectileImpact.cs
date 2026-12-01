@@ -91,7 +91,9 @@ public class ThrowItemProjectileImpact : MonoBehaviour, IProjectileImpactBehavio
                     pickupIndex = PickupCatalog.FindPickupIndex((ItemIndex)index),
                     decayValue = 0f,
                 },
-                artifactFlag = (GenericPickupController.PickupArtifactFlag)(-1225)
+                artifactFlag = (GenericPickupController.PickupArtifactFlag)(-1225),
+                duplicated = true,
+                recycled = true
             }, impactInfo.estimatedPointOfImpact with {y = impactInfo.estimatedPointOfImpact.y + 1f}, vector);
             
             vector = quaternion * vector;
