@@ -5,13 +5,7 @@ using System.Text.RegularExpressions;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
-using EntityStates.Huntress.HuntressWeapon;
-using HG;
-using R2API;
 using RoR2;
-using RoR2.Skills;
-using UnityEngine;
-using UnityEngine.AddressableAssets;
 
 namespace SpawnCardEditor
 {
@@ -29,13 +23,15 @@ namespace SpawnCardEditor
         private static Dictionary<string, ConfigEntry<float>> configFloats = [];
         private static Dictionary<string, ConfigEntry<bool>> configBools = [];
         private const string SelectionSectionFormat = "stages - {0}";
-        private const string SelectionNameFormat = "selections - {0} - {1}";
+        private const string SelectionNameFormat = "{0} - {1}";
         private const string BaseCardSectionFormat = "stages - {0}";
         private const string BaseCardNameFormat = "cards - {0} - {1}";
         private const string InteractableSectionFormat = "interactables - {0}";
         private const string InteractableNameFormat = "{0}";
         private const string MonsterSectionFormat = "monsters - {0}";
         private const string MonsterNameFormat = "{0}";
+
+        private const string EvilNameFormat = "{0} - {1}";
 
         private static bool UHRInstalled => Chainloader.PluginInfos.ContainsKey("iDeathHD.UnityHotReload");
         
@@ -75,8 +71,6 @@ namespace SpawnCardEditor
                         builder2.Append(sectionName);
                         builder2.Append(configName);
                         
-                        Log.Debug(builder2.ToString());
-                        Log.Debug(configName);
                         if (!configFloats.TryGetValue(builder2.ToString(), out var configEntry))
                         {
                             configEntry = instance.Config.Bind(sectionName,
@@ -113,8 +107,6 @@ namespace SpawnCardEditor
                         builder2.Append(sectionName);
                         builder2.Append(configName);
                         
-                        Log.Debug(builder2.ToString());
-                        Log.Debug(configName);
                         if (!configFloats.TryGetValue(builder2.ToString(), out var configEntry))
                         {
                             configEntry = instance.Config.Bind(sectionName,
@@ -150,12 +142,6 @@ namespace SpawnCardEditor
             string baseSectionName = string.Format(BaseCardSectionFormat, stageName);
             string configName;
             
-            configName = string.Format(BaseCardNameFormat, card.spawnCard.name, nameof(card.selectionWeight));
-            card.selectionWeight = ConfigEntryInt(baseSectionName, configName, card.selectionWeight);
-            
-            configName = string.Format(BaseCardNameFormat, card.spawnCard.name, nameof(card.minimumStageCompletions));
-            card.minimumStageCompletions = ConfigEntryInt(baseSectionName, configName, card.minimumStageCompletions);
-            
             if (card.GetSpawnCard() is InteractableSpawnCard spawnCard)
             {
                 string interactableSectionName = string.Format(InteractableSectionFormat, spawnCard.name);
@@ -168,12 +154,18 @@ namespace SpawnCardEditor
                 
                 configName = string.Format(InteractableNameFormat, nameof(spawnCard.skipSpawnWhenSacrificeArtifactEnabled));
                 spawnCard.skipSpawnWhenSacrificeArtifactEnabled = ConfigEntryBool(interactableSectionName, configName, spawnCard.skipSpawnWhenSacrificeArtifactEnabled);
+                
+                configName = string.Format(EvilNameFormat, stageName, nameof(card.selectionWeight));
+                card.selectionWeight = ConfigEntryInt(interactableSectionName, configName, card.selectionWeight);
+            
+                configName = string.Format(EvilNameFormat, stageName, nameof(card.minimumStageCompletions));
+                card.minimumStageCompletions = ConfigEntryInt(interactableSectionName, configName, card.minimumStageCompletions);
             }
 
             if (card.GetSpawnCard() is CharacterSpawnCard characterCard)
             {
                 string monsterSectionName = string.Format(MonsterSectionFormat, characterCard.name);
-
+                
                 configName = string.Format(MonsterNameFormat, nameof(characterCard.directorCreditCost));
                 characterCard.directorCreditCost = ConfigEntryInt(monsterSectionName, configName, characterCard.directorCreditCost);
                 
@@ -182,6 +174,12 @@ namespace SpawnCardEditor
                 
                 configName = string.Format(MonsterNameFormat, nameof(characterCard.noElites));
                 characterCard.noElites = ConfigEntryBool(monsterSectionName, configName, characterCard.noElites);
+                
+                configName = string.Format(EvilNameFormat, stageName, nameof(card.selectionWeight));
+                card.selectionWeight = ConfigEntryInt(monsterSectionName, configName, card.selectionWeight);
+            
+                configName = string.Format(EvilNameFormat, stageName, nameof(card.minimumStageCompletions));
+                card.minimumStageCompletions = ConfigEntryInt(monsterSectionName, configName, card.minimumStageCompletions);
             }
         }
         
@@ -199,8 +197,6 @@ namespace SpawnCardEditor
             
                 if (!configInts.TryGetValue(builder.ToString(), out var configEntryInt))
                 {
-                    Log.Debug(sectionName);
-                    Log.Debug(configName);
                     configEntryInt = instance.Config.Bind(sectionName,
                         configName,
                         value,
