@@ -27,11 +27,8 @@ public class testscene2 : PatchBase<testscene2>
                 StageRegistration.AddSceneDef(testsceneDef, kinatoolkit.instance.Info);
             };
         }
-        else
-        {
-        }
     }
-    
+
     public override void Config(ConfigFile config)
     {
         enabled = config.Bind("kinaToolkit - testscene",

@@ -1,3 +1,7 @@
+## 0.2.0
+- added runtime texture loading .,,. 
+- updated ``play_sound`` sound list with dlc4 ,..,
+
 ## 0.1.9
 - changed icon at original artists request and added them in the credits ([stealthinsane3](https://twitter.com/stealthinsane31) on twitter !! go follow them they do really cool art ,..,
 - fixed default config having two shine of compulsions (i saw the rare one and didnt realize it was the exact same prefab <//3 ,,.

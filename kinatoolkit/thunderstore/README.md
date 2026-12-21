@@ -12,7 +12,7 @@
 
 ## features ,., creachers, .,. 
 ### debug plains ,.,. 
-![dwebu gplains](https://files.catbox.moe/y7b3ky.png)
+![gif example ..,](https://raw.githubusercontent.com/kinaclipse101/code-mods/refs/heads/main/kinatoolkit/thunderstore/img/debugplains.png)
 - straight up ,.,. debugging it .,,. and by it .,., haha .,,. lets just say my plains ,.,. (enabled by default in config ,.,. 
 - like debuggingplains but rewritten and it doesnt kick you back into itself constantly when you try to go to character select or main menu ,..,. 
 - also has sots and dlc3 interactables ,. ,.
@@ -23,8 +23,12 @@
 - lowers your fps while the game isnt focused so your gpu doesnt melt when trying to test things .,,. set to 30 by default !! 
 
 ### cursor free er ., .,
-![cursor ., .,being free .,., ](https://files.catbox.moe/xb58vl.gif)
+![gif example ..,](https://raw.githubusercontent.com/kinaclipse101/code-mods/refs/heads/main/kinatoolkit/thunderstore/img/cursorfree.gif)
 - adds a keybind to free the cursor whenever you want ,.., no more opening console then dragging it off while in runtime inspector :face_holding_back_tears: ., ., (default mouse 4 side button.,, .
+
+### runtime texture loading .,.,
+![gif example ..,](https://raw.githubusercontent.com/kinaclipse101/code-mods/refs/heads/main/kinatoolkit/thunderstore/img/runtimetexture.gif)
+- loads textures from config folder during runtime ,.,. and changed when the file is edited .,., helpful for working with like color ramps and stuff ,.., meant for use with runtime material inspector ,..,
 
 ## credits .,., 
 - [stealthinsane3](https://twitter.com/stealthinsane31) for previous mods icon art .,,.
