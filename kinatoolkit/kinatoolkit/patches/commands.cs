@@ -315,8 +315,7 @@ public static class commands
                             pickupIndex = (PickupIndex)pickupIndex,
                             decayValue = 0f,
                         },
-                    }, new Vector3(commandPickup.position.x, commandPickup.position.y, commandPickup.position.z),
-                    new Vector3(0, 0, 0));
+                    }, new Vector3(commandPickup.position.x, commandPickup.position.y, commandPickup.position.z), new Vector3(0, 0, 0));
             }
 
             Run.onRunDestroyGlobal += _ => { debugplains.enableAllFoodItems = false; };

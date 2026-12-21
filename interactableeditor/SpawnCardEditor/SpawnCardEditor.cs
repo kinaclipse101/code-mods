@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using RoR2;
+using UnityEngine;
+using Path = System.IO.Path;
 
 namespace SpawnCardEditor
 {
@@ -42,20 +45,30 @@ namespace SpawnCardEditor
             Log.Init(Logger);
             
             On.RoR2.SceneDirector.GenerateInteractableCardSelection += SceneDirectorOnGenerateInteractableCardSelection;
+            var customFile = new ConfigFile(Path.Combine(Paths.ConfigPath, "kina.SpawnCardEditor.cfg"), true);
+            customFile.Reload();
+            customFile.
+            Log.Debug("sanasjdad a" + customFile.Count);
         }
         
         private WeightedSelection<DirectorCard> SceneDirectorOnGenerateInteractableCardSelection(On.RoR2.SceneDirector.orig_GenerateInteractableCardSelection orig, SceneDirector self)
         {
+            Stopwatch stopwatch = new Stopwatch();
+            stopwatch.Start();
+            
             try
             {
-                string stageName = Language.GetStringFormatted(SceneCatalog.GetSceneDefForCurrentScene().nameToken);
+                string stageName = SceneCatalog.GetSceneDefForCurrentScene().cachedName; //Language.GetStringFormatted(SceneCatalog.GetSceneDefForCurrentScene().nameToken);
                 string sectionName = string.Format(SelectionSectionFormat, stageName);
-                sectionName = RemoveSpacesAndAlike(sectionName);
+                //sectionName = RemoveSpacesAndAlike(sectionName);
     
                 if (ClassicStageInfo.instance && ClassicStageInfo.instance.interactableCategories)
                 {
                     for (int i = 0; i < ClassicStageInfo.instance.interactableCategories.categories.Length; i++)
                     {
+                        Stopwatch stopwatch2 = new Stopwatch();
+                        stopwatch2.Start();
+                        
                         var category = ClassicStageInfo.instance.interactableCategories.categories[i];
                         string configName = string.Format(SelectionNameFormat, category.name, nameof(category.selectionWeight));
                         
@@ -80,18 +93,25 @@ namespace SpawnCardEditor
                         }
                         
                         ClassicStageInfo.instance.interactableCategories.categories[i].selectionWeight = configEntry.Value;
+                        Log.Debug($"2 {stopwatch2.Elapsed.Milliseconds}ms");
                     }
                     
                     for (int i = 0; i < ClassicStageInfo.instance.interactableCategories.categories.Length; i++)
                     {
+                        Stopwatch stopwatch3 = new Stopwatch();
+                        stopwatch3.Start();
                         foreach (var card in ClassicStageInfo.instance.interactableCategories.categories[i].cards)
                         {
                             ConfigCard(stageName, card);
                         }
+                        Log.Debug($"3 {stopwatch3.Elapsed.Milliseconds}ms");
                     }
                     
                     for (int i = 0; i < ClassicStageInfo.instance.monsterCategories?.categories.Length; i++)
                     {
+                        Stopwatch stopwatch4 = new Stopwatch();
+                        stopwatch4.Start();
+                        
                         var category = ClassicStageInfo.instance.monsterCategories.categories[i];
                         string configName = string.Format(SelectionNameFormat, category.name, nameof(category.selectionWeight));
                         
@@ -116,15 +136,19 @@ namespace SpawnCardEditor
                         }
                         
                         ClassicStageInfo.instance.monsterCategories.categories[i].selectionWeight = configEntry.Value;
+                        Log.Debug($"4 {stopwatch4.Elapsed.Milliseconds}ms");
                     }
 
                     
                     for (int i = 0; i < ClassicStageInfo.instance.monsterCategories?.categories.Length; i++)
                     {
+                        Stopwatch stopwatch5 = new Stopwatch();
+                        stopwatch5.Start();
                         foreach (var card in ClassicStageInfo.instance.monsterCategories.categories[i].cards)
                         {
                             ConfigCard(stageName, card);
                         }
+                        Log.Debug($"4 {stopwatch5.Elapsed.Milliseconds}ms");
                     }
                 }
             }
@@ -133,68 +157,76 @@ namespace SpawnCardEditor
                 Log.Error("error while generating config for card selection !!!");
                 Log.Error(e);
             }
+            
+            Log.Debug($"took {stopwatch.Elapsed.Milliseconds}ms");
+            Log.Debug($"asfa {sw.Elapsed.Milliseconds}ms");
+            sw.Reset();
 
             return orig(self);
         }
 
         private static void ConfigCard(string stageName, DirectorCard card)
         {
-            string baseSectionName = string.Format(BaseCardSectionFormat, stageName);
             string configName;
-            
-            if (card.GetSpawnCard() is InteractableSpawnCard spawnCard)
-            {
-                string interactableSectionName = string.Format(InteractableSectionFormat, spawnCard.name);
 
-                configName = string.Format(InteractableNameFormat, nameof(spawnCard.directorCreditCost));
-                spawnCard.directorCreditCost = ConfigEntryInt(interactableSectionName, configName, spawnCard.directorCreditCost);
-                
-                configName = string.Format(InteractableNameFormat, nameof(spawnCard.maxSpawnsPerStage));
-                spawnCard.maxSpawnsPerStage = ConfigEntryInt(interactableSectionName, configName, spawnCard.maxSpawnsPerStage);
-                
-                configName = string.Format(InteractableNameFormat, nameof(spawnCard.skipSpawnWhenSacrificeArtifactEnabled));
-                spawnCard.skipSpawnWhenSacrificeArtifactEnabled = ConfigEntryBool(interactableSectionName, configName, spawnCard.skipSpawnWhenSacrificeArtifactEnabled);
-                
-                configName = string.Format(EvilNameFormat, stageName, nameof(card.selectionWeight));
-                card.selectionWeight = ConfigEntryInt(interactableSectionName, configName, card.selectionWeight);
-            
-                configName = string.Format(EvilNameFormat, stageName, nameof(card.minimumStageCompletions));
-                card.minimumStageCompletions = ConfigEntryInt(interactableSectionName, configName, card.minimumStageCompletions);
-            }
-
-            if (card.GetSpawnCard() is CharacterSpawnCard characterCard)
+            switch (card.GetSpawnCard())
             {
-                string monsterSectionName = string.Format(MonsterSectionFormat, characterCard.name);
+                case InteractableSpawnCard spawnCard:
+                    Stopwatch test = new Stopwatch();
+                    test.Start();
+                    string interactableSectionName = string.Format(InteractableSectionFormat, spawnCard.name);
+
+                    configName = string.Format(InteractableNameFormat, "directorCreditCost");
+                    spawnCard.directorCreditCost = ConfigEntryInt(interactableSectionName, configName, spawnCard.directorCreditCost);
+
+                    configName = string.Format(InteractableNameFormat, "maxSpawnsPerStage");
+                    spawnCard.maxSpawnsPerStage = ConfigEntryInt(interactableSectionName, configName, spawnCard.maxSpawnsPerStage);
                 
-                configName = string.Format(MonsterNameFormat, nameof(characterCard.directorCreditCost));
-                characterCard.directorCreditCost = ConfigEntryInt(monsterSectionName, configName, characterCard.directorCreditCost);
+                    configName = string.Format(InteractableNameFormat, "skipSpawnWhenSacrificeArtifactEnabled");
+                    spawnCard.skipSpawnWhenSacrificeArtifactEnabled = ConfigEntryBool(interactableSectionName, configName, spawnCard.skipSpawnWhenSacrificeArtifactEnabled);
                 
-                configName = string.Format(MonsterNameFormat, nameof(characterCard.forbiddenAsBoss));
-                characterCard.forbiddenAsBoss = ConfigEntryBool(monsterSectionName, configName, characterCard.forbiddenAsBoss);
-                
-                configName = string.Format(MonsterNameFormat, nameof(characterCard.noElites));
-                characterCard.noElites = ConfigEntryBool(monsterSectionName, configName, characterCard.noElites);
-                
-                configName = string.Format(EvilNameFormat, stageName, nameof(card.selectionWeight));
-                card.selectionWeight = ConfigEntryInt(monsterSectionName, configName, card.selectionWeight);
+                    configName = string.Format(EvilNameFormat, stageName, "selectionWeight");
+                    card.selectionWeight = ConfigEntryInt(interactableSectionName, configName, card.selectionWeight);
             
-                configName = string.Format(EvilNameFormat, stageName, nameof(card.minimumStageCompletions));
-                card.minimumStageCompletions = ConfigEntryInt(monsterSectionName, configName, card.minimumStageCompletions);
+                    configName = string.Format(EvilNameFormat, stageName, "minimumStageCompletions");
+                    card.minimumStageCompletions = ConfigEntryInt(interactableSectionName, configName, card.minimumStageCompletions);
+                    Log.Debug($"test {test.Elapsed.Milliseconds}ms");
+                    break;
+                case CharacterSpawnCard characterCard:
+                    string monsterSectionName = string.Format(MonsterSectionFormat, characterCard.name);
+                
+                    configName = string.Format(MonsterNameFormat, "directorCreditCost");
+                    characterCard.directorCreditCost = ConfigEntryInt(monsterSectionName, configName, characterCard.directorCreditCost);
+                
+                    configName = string.Format(MonsterNameFormat, "forbiddenAsBoss");
+                    characterCard.forbiddenAsBoss = ConfigEntryBool(monsterSectionName, configName, characterCard.forbiddenAsBoss);
+                
+                    configName = string.Format(MonsterNameFormat, "noElites");
+                    characterCard.noElites = ConfigEntryBool(monsterSectionName, configName, characterCard.noElites);
+                
+                    configName = string.Format(EvilNameFormat, stageName, "selectionWeight");
+                    card.selectionWeight = ConfigEntryInt(monsterSectionName, configName, card.selectionWeight);
+            
+                    configName = string.Format(EvilNameFormat, stageName, "minimumStageCompletions");
+                    card.minimumStageCompletions = ConfigEntryInt(monsterSectionName, configName, card.minimumStageCompletions);
+                    break;
             }
         }
         
         private static StringBuilder builder = new();
         private static StringBuilder builder2 = new();
-
+        private static Stopwatch sw = new Stopwatch();
         private static int ConfigEntryInt(string sectionName, string configName, int value)
         {
             try
             {
-                sectionName = RemoveSpacesAndAlike(sectionName);
+                //sectionName = RemoveSpacesAndAlike(sectionName);
+                //configName = RemoveSpacesAndAlike(configName);
                 builder.Clear();
                 builder.Append(sectionName);
                 builder.Append(configName);
             
+                sw.Start();
                 if (!configInts.TryGetValue(builder.ToString(), out var configEntryInt))
                 {
                     configEntryInt = instance.Config.Bind(sectionName,
@@ -202,6 +234,7 @@ namespace SpawnCardEditor
                         value,
                         "");
                 }
+                sw.Stop();
                 
                 return configEntryInt.Value;
             }
@@ -218,7 +251,8 @@ namespace SpawnCardEditor
         {
             try
             {
-                sectionName = RemoveSpacesAndAlike(sectionName);
+                //sectionName = RemoveSpacesAndAlike(sectionName);
+                //configName = RemoveSpacesAndAlike(configName);
                 builder.Clear();
                 builder.Append(sectionName);
                 builder.Append(configName);
@@ -246,7 +280,8 @@ namespace SpawnCardEditor
         {
             try
             {
-                sectionName = RemoveSpacesAndAlike(sectionName);
+                //sectionName = RemoveSpacesAndAlike(sectionName);
+                //configName = RemoveSpacesAndAlike(configName);
                 builder.Clear();
                 builder.Append(sectionName);
                 builder.Append(configName);
@@ -271,9 +306,14 @@ namespace SpawnCardEditor
         }
         
         //stolen from dbtk :plead;<>.,
+        private static Dictionary<string, string> regexCache = [];
         public static string RemoveSpacesAndAlike(string input)
         {
-            return Regex.Replace(input, @"['(),]|\{\d+\}", string.Empty);
+            if (!regexCache.TryGetValue(input, out string output))
+            {
+                output = Regex.Replace(input, @"['(),]|\{\d+\}", string.Empty);
+            }
+            return output;
         }
 
         

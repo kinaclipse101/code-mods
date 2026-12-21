@@ -82,7 +82,7 @@ public partial class WikiFormat
                 foreach (var card in StringFinder.Instance.DirectorCards)
                 {
                     if (!cards.Contains(card)) continue;
-                    if (!card.spawnCard.prefab.GetComponent<CharacterMaster>().bodyPrefab.name.Equals(bodyprefab.name)) continue;
+                    //if (card.spawnCard?.prefab?.GetComponent<CharacterMaster>()?.bodyPrefab?.name?.Equals(bodyprefab?.name) == false) continue;
 
                     if(card.cost != 0)
                         f += $"\tCreditsCost = {card.cost},\n";

@@ -36,22 +36,22 @@ public class ItemIconClicked : MonoBehaviour, IPointerDownHandler
 
         if (localBody == holderBody)
         {
-            new RequestChefMessage(holderBody.networkIdentity, (int)itemIndex).Send(NetworkDestination.Server);
+            new RequestItemDrop(holderBody.networkIdentity, (int)itemIndex).Send(NetworkDestination.Server);
             //NetworkThings.instance.TakeItem(holderBody.gameObject, (int)itemIndex);
         }
     }
 }
 
-public class RequestChefMessage : INetMessage
+public class RequestItemDrop : INetMessage
 {
     NetworkIdentity playerNetID;
     int itemIndex;
     
-    public RequestChefMessage()
+    public RequestItemDrop()
     {
     }
     
-    public RequestChefMessage(NetworkIdentity netID, int itemIndex)
+    public RequestItemDrop(NetworkIdentity netID, int itemIndex)
     {
         playerNetID = netID;
         this.itemIndex = itemIndex;
@@ -69,7 +69,7 @@ public class RequestChefMessage : INetMessage
         ItemIndex itemIndex = (ItemIndex)this.itemIndex;
         
         ItemDef itemDef = ItemCatalog.GetItemDef(itemIndex);
-        if (Configs.blacklistTiers.Contains(itemDef.tier))
+        if (Configs.blacklistTiers.Contains(itemDef.tier) || Configs.blacklistItems.Contains(itemDef))
         {
             Chat.SendBroadcastChat(new Chat.SimpleChatMessage()
             {
@@ -91,45 +91,5 @@ public class RequestChefMessage : INetMessage
     {
         writer.Write(playerNetID);
         writer.Write(itemIndex);
-    }
-}
-
-public class SpawnChefTableMessage : INetMessage
-{
-    NetworkIdentity playerNetID;
-
-    public SpawnChefTableMessage()
-    {
-    }
-
-    public SpawnChefTableMessage(NetworkIdentity playerNetID)
-    {
-        this.playerNetID = playerNetID;
-    }
-
-    public void Deserialize(NetworkReader reader)
-    {
-        playerNetID = reader.ReadNetworkIdentity();
-    }
-
-    public void OnReceived()
-    {
-        Log.Debug("SpawnChefTableMessage Called...");
-        
-        var characterBody = playerNetID.GetComponent<CharacterBody>();
-        var throwStorage = characterBody.master.gameObject.GetComponent<ItemThrowStorageNetworked>();
-        
-        if(characterBody.skillLocator.primary.skillDef != EvilDropItem.primaryThrowItemDefOverride)
-            characterBody.skillLocator.primary.SetSkillOverride(null, EvilDropItem.primaryThrowItemDefOverride, GenericSkill.SkillOverridePriority.Contextual);
-        
-        characterBody.skillLocator.primary.maxStock = throwStorage.itemIndexes.Count;
-        characterBody.skillLocator.primary.baseStock = throwStorage.itemIndexes.Count;
-        characterBody.skillLocator.primary.stock = throwStorage.itemIndexes.Count;
-        characterBody.skillLocator.primary.skillDef.baseMaxStock = throwStorage.itemIndexes.Count;
-    }
-
-    public void Serialize(NetworkWriter writer)
-    {
-        writer.Write(playerNetID);
     }
 }

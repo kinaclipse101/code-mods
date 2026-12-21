@@ -46,7 +46,8 @@ namespace BNR
             carvingKitBundle = AssetBundle.LoadFromFile(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Info.Location)!, "carvingkit_assets"));
             StartCoroutine(carvingKitBundle.UpgradeStubbedShadersAsync());
             bnrBundle = AssetBundle.LoadFromFile(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Info.Location)!, "bnrbundle"));
-            
+            StartCoroutine(carvingKitBundle.UpgradeStubbedShadersAsync());
+
             harmony = new Harmony(Info.Metadata.GUID);
             
             IEnumerable<Type> patches = Assembly.GetExecutingAssembly().GetTypes().Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(PatchBase)));

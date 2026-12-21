@@ -26,19 +26,18 @@ public class ItemThrowStorageNetworked : NetworkBehaviour
     private void SyncListIntChanged(SyncList<int>.Operation op, int itemindex)
     {
         var characterBody = GetComponent<CharacterMaster>().GetBody();
-        var throwStorage = characterBody.master.gameObject.GetComponent<ItemThrowStorageNetworked>();
         
-        if(characterBody.skillLocator.primary.skillDef != EvilDropItem.primaryThrowItemDefOverride && throwStorage.itemIndexes.Count > 0)
+        if(characterBody.skillLocator.primary.skillDef != EvilDropItem.primaryThrowItemDefOverride && itemIndexes.Count > 0)
             characterBody.skillLocator.primary.SetSkillOverride(this, EvilDropItem.primaryThrowItemDefOverride, GenericSkill.SkillOverridePriority.Contextual);
-        else if (throwStorage.itemIndexes.Count == 0)
+        else if (itemIndexes.Count == 0)
         {
             characterBody.skillLocator.primary.UnsetSkillOverride(this, EvilDropItem.primaryThrowItemDefOverride, GenericSkill.SkillOverridePriority.Contextual);
             return;
         }
         
-        characterBody.skillLocator.primary.maxStock = throwStorage.itemIndexes.Count;
-        characterBody.skillLocator.primary.baseStock = throwStorage.itemIndexes.Count;
-        characterBody.skillLocator.primary.stock = throwStorage.itemIndexes.Count;
-        characterBody.skillLocator.primary.skillDef.baseMaxStock = throwStorage.itemIndexes.Count;
+        characterBody.skillLocator.primary.maxStock = itemIndexes.Count;
+        characterBody.skillLocator.primary.baseStock = itemIndexes.Count;
+        characterBody.skillLocator.primary.stock = itemIndexes.Count;
+        characterBody.skillLocator.primary.skillDef.baseMaxStock = itemIndexes.Count;
     }
 }

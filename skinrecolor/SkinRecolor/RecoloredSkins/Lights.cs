@@ -90,7 +90,7 @@ public class Lights
             Light light = lightObject.GetComponent<Light>();
             var lightInfo = new CharacterModel.LightInfo(light);
             
-            //RecoloredSkinManager.hsvConfigWorkaround.TryAdd(lightReplacement, lightReplacement.specificHSV);
+            //RecoloredSkinManager.hsvConfigWorkaround.TryAdd(lightReplacement, lightReplacement.specificHSVs);
             if (!addedROO)
             {
                 Log.Warning("adding option to roo " + lightReplacement.configName);

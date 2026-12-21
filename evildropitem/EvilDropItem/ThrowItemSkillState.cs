@@ -22,6 +22,6 @@ public class ThrowItemSkillState : AimThrowableBase
     {
         base.OnExit();
             
-        skillLocator.primary.UnsetSkillOverride(null, EvilDropItem.primaryThrowItemDefOverride, GenericSkill.SkillOverridePriority.Contextual);
+        skillLocator.primary.UnsetSkillOverride(characterBody.master.GetComponent<ItemThrowStorageNetworked>(), EvilDropItem.primaryThrowItemDefOverride, GenericSkill.SkillOverridePriority.Contextual);
     }
 }

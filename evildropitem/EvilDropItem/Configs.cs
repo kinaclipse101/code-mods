@@ -17,6 +17,8 @@ public class Configs
     public static ConfigEntry<bool> enableWithInspect;
     public static ConfigEntry<string> itemTierBlacklist;
     public static List<ItemTier> blacklistTiers = [];
+    public static ConfigEntry<string> itemDefBlacklist;
+    public static List<ItemDef> blacklistItems = [];
 
     public static void LoadConfigs()
     {
@@ -57,6 +59,16 @@ public class Configs
             "options .,,. Tier1,VoidTier1,Tier2,VoidTier2,Tier3,VoidTier3,Boss,VoidBoss,Cursed,FoodTier,Lunar,NoTier,Page,Hex");
         itemTierBlacklist.SettingChanged += HandleTierBlacklist;
         HandleTierBlacklist(null, null);
+
+        RoR2.ItemCatalog.availability.onAvailable += () =>
+        {
+            itemDefBlacklist = EvilDropItem.instance.Config.Bind("BetterDropItemFixButAwesome",
+                "item blacklist",
+                "CaptainDefenseMatrix",
+                "items to blacklist ,., uses internal name (you can get it from debug toolkit autocomplete or ror2 wiki if you dont know it ,.,,");
+            itemDefBlacklist.SettingChanged += HandleItemBlacklist;
+            HandleItemBlacklist(null, null);
+        };
     }
     private static void HandleInspectSetting(object sender, EventArgs eventArgs)
     {
@@ -95,7 +107,7 @@ public class Configs
         blacklistTiers = [];
         foreach (var tierName in itemTierBlacklist.Value.Split(","))
         {
-            ItemTier? tier = tierName switch
+            ItemTier? tier = tierName.Replace("\n", "").Replace(" ", "") switch
             {
                 "Tier1" => ItemTier.Tier1,
                 "VoidTier1" => ItemTier.VoidTier1,
@@ -115,6 +127,21 @@ public class Configs
             };
             if(tier != null)
                 blacklistTiers.Add((ItemTier)tier);
+        }
+    }
+    
+    public static void HandleItemBlacklist(object sender, EventArgs eventArgs)
+    {
+        blacklistItems = [];
+        foreach (var itemName in itemDefBlacklist.Value.Split(","))
+        {
+            Log.Debug($"adding {itemName}");
+            ItemDef def = ItemCatalog.GetItemDef(ItemCatalog.FindItemIndex(itemName.Replace("\n", "").Replace(" ", "")));
+            if (def)
+            {
+                Log.Debug($"added {itemName}");
+                blacklistItems.Add(def);
+            }
         }
     }
 }

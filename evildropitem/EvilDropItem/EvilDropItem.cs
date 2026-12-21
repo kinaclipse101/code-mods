@@ -9,6 +9,7 @@ using RoR2.Projectile;
 using RoR2.Skills;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using UnityEngine.Networking;
 
 namespace EvilDropItem
 {
@@ -34,6 +35,7 @@ namespace EvilDropItem
         {
             Log.Init(Logger);
             instance = this;
+            
             Configs.LoadConfigs();
 
             Addressables.LoadAssetAsync<GameObject>(RoR2BepInExPack.GameAssetPathsBetter.RoR2_Base_UI.ItemIcon_prefab).Completed +=
@@ -48,8 +50,7 @@ namespace EvilDropItem
             ContentAddition.AddEntityState<ThrowItemSkillState>(out _);
 
             CheesePrevention.Hooks();
-            NetworkingAPI.RegisterMessageType<RequestChefMessage>();
-            NetworkingAPI.RegisterMessageType<SpawnChefTableMessage>();
+            NetworkingAPI.RegisterMessageType<RequestItemDrop>();
             
             Addressables.LoadAssetAsync<GameObject>(RoR2BepInExPack.GameAssetPathsBetter.RoR2_Base_Core.PlayerMaster_prefab).Completed += handle =>
             {
@@ -60,7 +61,7 @@ namespace EvilDropItem
         private void SetupSkillDef()
         {
             primaryThrowItemDefOverride = ScriptableObject.CreateInstance<SkillDef>();
-            primaryThrowItemDefOverride.icon = Addressables.LoadAssetAsync<Sprite>(RoR2BepInExPack.GameAssetPathsBetter.RoR2_DLC3_Drifter.texDrifterSkillIcons_png_texDrifterSkillIcons_4_).WaitForCompletion();
+            primaryThrowItemDefOverride.icon = Addressables.LoadAssetAsync<Sprite>(RoR2BepInExPack.GameAssetPathsBetter.RoR2_DLC3_Drones.texDroneSkillIcons_png_DroneSkillIcons_9_).WaitForCompletion();
             primaryThrowItemDefOverride.activationState = new SerializableEntityStateType(typeof(ThrowItemSkillState));
             primaryThrowItemDefOverride.activationStateMachineName = "Weapon";
             primaryThrowItemDefOverride.beginSkillCooldownOnSkillEnd = true;
@@ -70,6 +71,7 @@ namespace EvilDropItem
             primaryThrowItemDefOverride.dontAllowPastMaxStocks = false;
             primaryThrowItemDefOverride.beginSkillCooldownOnSkillEnd = true;
 
+            ((ScriptableObject)primaryThrowItemDefOverride).name = "ThrowItemSkill";
             primaryThrowItemDefOverride.skillNameToken = "Throw Item";
             primaryThrowItemDefOverride.skillDescriptionToken = "<style=cIsUtility>Throw your items</style> dealing <style=cIsDamage>more damage</style> based on the <style=cIsUtility>amount and quantity of items thrown</style>.";
             
@@ -78,8 +80,8 @@ namespace EvilDropItem
 
         private void SetupProjectile()
         {
-            projectilePrefab = PrefabAPI.CreateEmptyPrefab("throwItemProjectile", true);
-            
+            projectilePrefab = PrefabAPI.CreateEmptyPrefab("throwItemProjectile");
+
             ProjectileController controller = projectilePrefab.AddComponent<ProjectileController>();
             controller.authorityHandlesCollisionEvents = true;
             controller.procCoefficient = 1f;
@@ -88,7 +90,7 @@ namespace EvilDropItem
             
             GameObject ghostPrefab = Addressables.LoadAssetAsync<GameObject>(RoR2BepInExPack.GameAssetPathsBetter.RoR2_Base_Common.Tier1Orb_prefab)
                 .WaitForCompletion()
-                .InstantiateClone("throwOrb", false);
+                .InstantiateClone("throwOrb", true);
             ghostPrefab.AddComponent<ProjectileGhostController>();
             Destroy(ghostPrefab.GetComponent<Rigidbody>());
             controller.ghostPrefab = ghostPrefab;

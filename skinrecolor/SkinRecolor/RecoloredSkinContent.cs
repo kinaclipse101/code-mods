@@ -26,6 +26,8 @@ public class RecoloredSkinContent : IContentPackProvider
     public IEnumerator LoadStaticContentAsync(LoadStaticContentAsyncArgs args)
     {
         List<EffectDef> effectDefs = [];
+
+        if (RecoloredSkinManager.skinJsons == null) yield break;
         
         foreach (var recoloredSkinJson in RecoloredSkinManager.skinJsons)
         {

@@ -33,7 +33,7 @@ public class eliteEvents : PatchBase<eliteEvents>
     [HarmonyPatch]
     public class Starstorm2EliteEventChanges
     {
-        [HarmonyPatch(typeof(EliteEventMissionController), "SpawnBoss")]
+        [HarmonyPatch(typeof(EliteEventMissionController), nameof(EliteEventMissionController.SpawnBoss))]
         [HarmonyPrefix]
         public static bool EliteEventMissionControllerPrefix(EliteEventMissionController __instance)
         {
@@ -45,7 +45,7 @@ public class eliteEvents : PatchBase<eliteEvents>
             return false;
         }
         
-        [HarmonyPatch(typeof(EventDirector), "CreateEventTimeline")]
+        [HarmonyPatch(typeof(EventDirector), nameof(EventDirector.CreateEventTimeline))]
         [HarmonyILManipulator]
         public static void EventDirectorIL(ILContext il)
         {
@@ -67,7 +67,7 @@ public class eliteEvents : PatchBase<eliteEvents>
 
             if (c.TryGotoNext(x => x.MatchStloc(2),
                 x => x.MatchLdsfld("SS2.SS2Config", "enableBeta"),
-                x => x.MatchCall(typeof(MSU.Config.ConfiguredVariable<>).MakeGenericType(typeof(bool)).GetMethod("op_Implicit")), // had to use duck ai for this im going to kms ,.,. 
+                x => x.MatchCall(typeof(MSU.Config.ConfiguredVariable<bool>).GetMethod("op_Implicit")), 
                 x => x.MatchLdloc(2),
                 x => x.MatchAnd(),
                 x => x.MatchBrfalse(out _ilLabel)))

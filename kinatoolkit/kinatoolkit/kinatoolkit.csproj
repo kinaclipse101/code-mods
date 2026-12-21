@@ -27,6 +27,7 @@
 		<PackageReference Include="R2API.Prefab" Version="1.1.1" />
 		<PackageReference Include="R2API.Stages" Version="1.0.3" />
 		<PackageReference Include="R2API.Teams" Version="1.0.3" />
+		<PackageReference Include="RoR2BepInExPack" Version="1.50.1" />
 		<PackageReference Include="Rune580.Mods.RiskOfRain2.RiskOfOptions" Version="2.8.6" />
 
 		<PackageReference Include="UnityEngine.Modules" Version="6000.3.7" IncludeAssets="compile" />

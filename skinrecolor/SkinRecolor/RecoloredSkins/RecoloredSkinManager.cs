@@ -117,11 +117,15 @@ public static class RecoloredSkinManager
             }
         };
 
-        cacheCount = skinJsons.Count + vfxJsons.Count;
-        foreach (var skin in skinJsons)
+        if (skinJsons != null)
         {
-            TryLoadRelatedTextures(skin);
+            cacheCount = skinJsons.Count + vfxJsons.Count;
+            foreach (var skin in skinJsons)
+            {
+                TryLoadRelatedTextures(skin);
+            }
         }
+
         foreach (var skin in vfxJsons)
         {
             TryLoadRelatedTextures(skin);

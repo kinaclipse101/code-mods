@@ -172,10 +172,10 @@ namespace AssetExtractor
                 timer.Start();
                 WikiFormat.loredefs = [];
 
-                foreach (var scene in readOnlyContentPack.sceneDefs)
+                /*foreach (var scene in readOnlyContentPack.sceneDefs)
                 {
                     var stage = Addressables.LoadAssetAsync<GameObject>(scene.sceneAddress.AssetGUID).WaitForCompletion();
-                }
+                }*/
                 
                 WikiFormat.FormatItem(readOnlyContentPack);
                 itemTime += timer.ElapsedMilliseconds;
@@ -205,9 +205,9 @@ namespace AssetExtractor
                 buffTime += timer.ElapsedMilliseconds;
                 timer.Restart();
                 
-                WikiFormat.FormatStages(readOnlyContentPack);
+                /*WikiFormat.FormatStages(readOnlyContentPack);
                 stageTime += timer.ElapsedMilliseconds;
-                timer.Restart();
+                timer.Restart();*/
 
                 WikiFormat.FormatLore(readOnlyContentPack);
                 WikiFormat.exportExpansions(readOnlyContentPack);
