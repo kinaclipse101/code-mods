@@ -38,3 +38,4 @@
 - [stealthinsane3](https://twitter.com/stealthinsane31) for previous mods icon art .,,.
 - [addOns original debugging plains](https://thunderstore.io/c/riskofrain2/p/addOns/DebuggingPlains/) ,..,
 - [gltfutility project for gltf loading (its mit so uhh i think its okay to be in here ,.,.](https://github.com/Siccity/GLTFUtility) ,.,.
+- acanthi for the preloaded soy.glb  .,,.
