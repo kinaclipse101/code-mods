@@ -90,7 +90,7 @@ namespace kinatoolkit
 #if DEBUG
         private void Update()
         {
-            if (Input.GetKeyUp(KeyCode.F7))
+            if (Input.GetKeyUp(KeyCode.F6))
             {
                 UHRSupport.hotReload(typeof(kinatoolkit).Assembly, System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Info.Location)!, "kinatoolkit.dll"));
             }

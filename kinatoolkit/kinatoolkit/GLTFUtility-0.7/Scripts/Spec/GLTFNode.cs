@@ -16,7 +16,7 @@ namespace Siccity.GLTFUtility {
 		/// <summary> Indices of child nodes </summary>
 		public int[] children;
 		/// <summary> Local TRS </summary>
-		[JsonProperty, JsonConverter(typeof(Matrix4x4Converter))] private Matrix4x4 matrix { set { value.UnpackTRS(ref translation, ref rotation, ref scale); } }
+		[JsonConverter(typeof(Matrix4x4Converter))] public Matrix4x4 matrix = Matrix4x4.identity;
 		/// <summary> Local position </summary>
 		[JsonConverter(typeof(TranslationConverter))] public Vector3 translation = Vector3.zero;
 		/// <summary> Local rotation </summary>
@@ -43,8 +43,10 @@ namespace Siccity.GLTFUtility {
 		}
 
 		/// <summary> Set local position, rotation and scale </summary>
-		public void ApplyTRS(Transform transform) {
-			transform.localPosition = translation;
+		public void ApplyTRS(Transform transform, float importScale = 1.0f) {
+			if(matrix!=Matrix4x4.identity)
+				matrix.UnpackTRS(ref translation, ref rotation, ref scale); 
+			transform.localPosition = translation * importScale;
 			transform.localRotation = rotation;
 			transform.localScale = scale;
 		}
@@ -55,12 +57,15 @@ namespace Siccity.GLTFUtility {
 			GLTFSkin.ImportTask skinTask;
 			List<GLTFCamera> cameras;
 
-			public ImportTask(List<GLTFNode> nodes, GLTFMesh.ImportTask meshTask, GLTFSkin.ImportTask skinTask, List<GLTFCamera> cameras) : base(meshTask, skinTask) {
+			float importScale;
+
+			public ImportTask(List<GLTFNode> nodes, GLTFMesh.ImportTask meshTask, GLTFSkin.ImportTask skinTask, List<GLTFCamera> cameras, float importScale=1.0f) : base(meshTask, skinTask) {
 				this.nodes = nodes;
 				this.meshTask = meshTask;
 				this.skinTask = skinTask;
 				this.cameras = cameras;
-				task = new Task(() => { });
+				this.importScale = importScale;
+				//task = new Task(() => { });
 			}
 
 			public override IEnumerator OnCoroutine(Action<float> onProgress = null) {
@@ -73,6 +78,7 @@ namespace Siccity.GLTFUtility {
 
 				Result = new ImportResult[nodes.Count];
 
+				
 				// Initialize transforms
 				for (int i = 0; i < Result.Length; i++) {
 					Result[i] = new GLTFNode.ImportResult();
@@ -93,7 +99,7 @@ namespace Siccity.GLTFUtility {
 				}
 				// Apply TRS
 				for (int i = 0; i < Result.Length; i++) {
-					nodes[i].ApplyTRS(Result[i].transform);
+					nodes[i].ApplyTRS(Result[i].transform, this.importScale);
 				}
 				// Setup components
 				for (int i = 0; i < Result.Length; i++) {
@@ -129,6 +135,7 @@ namespace Siccity.GLTFUtility {
 					if (nodes[i].camera.HasValue) {
 						GLTFCamera cameraData = cameras[nodes[i].camera.Value];
 						Camera camera = Result[i].transform.gameObject.AddComponent<Camera>();
+						Result[i].transform.localRotation = Result[i].transform.localRotation * Quaternion.Euler(0, 180, 0);
 						if (cameraData.type == CameraType.orthographic) {
 							camera.orthographic = true;
 							camera.nearClipPlane = cameraData.orthographic.znear;

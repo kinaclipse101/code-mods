@@ -6,7 +6,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace Siccity.GLTFUtility {
 	/// <summary> API used for importing .gltf and .glb files </summary>
@@ -156,7 +158,10 @@ namespace Siccity.GLTFUtility {
 
 			/// <summary> Runs task followed by OnCompleted </summary>
 			public TReturn RunSynchronously() {
-				task.RunSynchronously();
+				if(task != null)
+				{
+					task.RunSynchronously();
+				}
 				IEnumerator en = OnCoroutine();
 				while (en.MoveNext()) { };
 				return Result;
@@ -205,9 +210,9 @@ namespace Siccity.GLTFUtility {
 			materialTask.RunSynchronously();
 			GLTFMesh.ImportTask meshTask = new GLTFMesh.ImportTask(gltfObject.meshes, accessorTask, bufferViewTask, materialTask, importSettings);
 			meshTask.RunSynchronously();
-			GLTFSkin.ImportTask skinTask = new GLTFSkin.ImportTask(gltfObject.skins, accessorTask);
+			GLTFSkin.ImportTask skinTask = new GLTFSkin.ImportTask(gltfObject.skins, accessorTask, importSettings.unitScale);
 			skinTask.RunSynchronously();
-			GLTFNode.ImportTask nodeTask = new GLTFNode.ImportTask(gltfObject.nodes, meshTask, skinTask, gltfObject.cameras);
+			GLTFNode.ImportTask nodeTask = new GLTFNode.ImportTask(gltfObject.nodes, meshTask, skinTask, gltfObject.cameras, importSettings.unitScale);
 			nodeTask.RunSynchronously();
 			GLTFAnimation.ImportResult[] animationResult = gltfObject.animations.Import(accessorTask.Result, nodeTask.Result, importSettings);
 			if (animationResult != null) animations = animationResult.Select(x => x.clip).ToArray();
@@ -217,7 +222,61 @@ namespace Siccity.GLTFUtility {
 				item.Dispose();
 			}
 
-			return nodeTask.Result.GetRoot();
+			GameObject gameObject = nodeTask.Result.GetRoot();
+			if (importSettings.extrasProcessor != null)
+			{
+				if(gltfObject.extras == null)
+				{
+					gltfObject.extras = new JObject();
+				}
+
+				if(gltfObject.materials != null)
+				{
+					JArray materialExtras = new JArray();
+					bool hasMaterialExtraData = false;
+					foreach (GLTFMaterial material in gltfObject.materials)
+					{
+						if (material.extras != null)
+						{
+							materialExtras.Add(material.extras);
+							hasMaterialExtraData = true;
+						}
+						else
+						{
+							materialExtras.Add(new JObject());
+						}
+					}
+					if (hasMaterialExtraData)
+					{
+						gltfObject.extras.Add("material", materialExtras);
+					}
+				}
+
+				if (gltfObject.animations != null)
+				{
+					JArray animationExtras = new JArray();
+					bool hasAnimationExtraData = false;
+					foreach (GLTFAnimation animation in gltfObject.animations)
+					{
+						if (animation.extras != null)
+						{
+							hasAnimationExtraData = true;
+							animationExtras.Add(animation.extras);
+						}
+						else
+						{
+							animationExtras.Add(new JObject());
+						}
+					}
+					if (hasAnimationExtraData)
+					{
+						gltfObject.extras.Add("animation", animationExtras);
+					}
+				}
+
+				importSettings.extrasProcessor.ProcessExtras(gameObject, animations, gltfObject.extras);
+			}
+			return gameObject;
 		}
 #endregion
 
@@ -252,9 +311,9 @@ namespace Siccity.GLTFUtility {
 			importTasks.Add(materialTask);
 			GLTFMesh.ImportTask meshTask = new GLTFMesh.ImportTask(gltfObject.meshes, accessorTask, bufferViewTask, materialTask, importSettings);
 			importTasks.Add(meshTask);
-			GLTFSkin.ImportTask skinTask = new GLTFSkin.ImportTask(gltfObject.skins, accessorTask);
+			GLTFSkin.ImportTask skinTask = new GLTFSkin.ImportTask(gltfObject.skins, accessorTask, importSettings.unitScale);
 			importTasks.Add(skinTask);
-			GLTFNode.ImportTask nodeTask = new GLTFNode.ImportTask(gltfObject.nodes, meshTask, skinTask, gltfObject.cameras);
+			GLTFNode.ImportTask nodeTask = new GLTFNode.ImportTask(gltfObject.nodes, meshTask, skinTask, gltfObject.cameras, importSettings.unitScale);
 			importTasks.Add(nodeTask);
 
 			// Ignite
@@ -282,14 +341,23 @@ namespace Siccity.GLTFUtility {
 		private static IEnumerator TaskSupervisor(ImportTask importTask, Action<float> onProgress = null) {
 			// Wait for required results to complete before starting
 			while (!importTask.IsReady) yield return null;
-			// Start threaded task
-			importTask.task.Start();
-			// Wait for task to complete
-			while (!importTask.task.IsCompleted) yield return null;
+			// Prevent asynchronous data disorder
+			yield return null;
+			if(importTask.task != null)
+			{
+				// Start threaded task
+				importTask.task.Start();
+				// Wait for task to complete
+				while (!importTask.task.IsCompleted) yield return null;
+				// Prevent asynchronous data disorder
+				yield return new WaitForSeconds(0.1f);
+			}
 			// Run additional unity code on main thread
 			importTask.OnCoroutine(onProgress).RunCoroutine();
 			//Wait for additional coroutines to complete
 			while (!importTask.IsCompleted) { yield return null; }
+			// Prevent asynchronous data disorder
+			yield return new WaitForSeconds(0.1f);
 		}
 #endregion
 

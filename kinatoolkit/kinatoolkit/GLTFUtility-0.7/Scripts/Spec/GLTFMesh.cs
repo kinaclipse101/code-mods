@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using kinatoolkit.patches.basegame;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.Scripting;
@@ -53,13 +53,17 @@ namespace Siccity.GLTFUtility {
 				List<Vector2> uv8 = null;
 				List<BlendShape> blendShapes = new List<BlendShape>();
 				List<int> submeshVertexStart = new List<int>();
+				List<int> submeshVertexCount = new List<int>();
 
 				private class BlendShape {
 					public string name;
 					public Vector3[] pos, norm, tan;
+					public int startvert;
+					public int vertcount;
+					public int prim;
 				}
 
-				public MeshData(GLTFMesh gltfMesh, GLTFAccessor.ImportResult[] accessors, GLTFBufferView.ImportResult[] bufferViews) {
+				public MeshData(GLTFMesh gltfMesh, GLTFAccessor.ImportResult[] accessors, GLTFBufferView.ImportResult[] bufferViews, float importScale = 1.0f) {
 					name = gltfMesh.name;
 					if (gltfMesh.primitives.Count == 0) {
 						Debug.LogWarning("0 primitives in mesh");
@@ -97,8 +101,11 @@ namespace Siccity.GLTFUtility {
 								asyncMesh.tris.Reverse();
 								submeshTris.Add(asyncMesh.tris.Select(x => x + vertCount).ToList());
 
-								verts.AddRange(asyncMesh.verts.Select(x => new Vector3(-x.x, x.y, x.z)));
-								normals.AddRange(asyncMesh.norms.Select(v => { v.x = -v.x; return v; }));
+								verts.AddRange(asyncMesh.verts.Select(x => new Vector3(-x.x*importScale, x.y*importScale, x.z*importScale)));
+
+								if (asyncMesh.norms != null) {
+									normals.AddRange(asyncMesh.norms.Select(v => { v.x = -v.x; return v; }));
+								}
 								//tangents.AddRange(asyncMesh.tangents.Select(v => { v.y = -v.y; v.z = -v.z; return v; }));
 
 								// Weights
@@ -130,18 +137,19 @@ namespace Siccity.GLTFUtility {
 							else {
 								int vertStartIndex = verts.Count;
 								submeshVertexStart.Add(vertStartIndex);
-
+								
 								// Verts - (X points left in GLTF)
 								if (primitive.attributes.POSITION.HasValue) {
-									IEnumerable<Vector3> newVerts = accessors[primitive.attributes.POSITION.Value].ReadVec3().Select(v => { v.x = -v.x; return v; });
+									IEnumerable<Vector3> newVerts = accessors[primitive.attributes.POSITION.Value].ReadVec3(true).Select(v => { v.x = -v.x; return v*importScale; });
 									verts.AddRange(newVerts);
 								}
+								
+								submeshVertexCount.Add(verts.Count - vertStartIndex);
 
 								int vertCount = verts.Count;
 
 								// Tris - (Invert all triangles. Instead of flipping each triangle, just flip the entire array. Much easier)
-								if (primitive.indices.HasValue)
-								{
+								if (primitive.indices.HasValue) {
 									var fix = new List<int>(accessors[primitive.indices.Value].ReadInt());
 									fix.Reverse();
 									submeshTris.Add(fix.Select(x => x + vertStartIndex).ToList());
@@ -150,12 +158,12 @@ namespace Siccity.GLTFUtility {
 
 								/// Normals - (X points left in GLTF)
 								if (primitive.attributes.NORMAL.HasValue) {
-									normals.AddRange(accessors[primitive.attributes.NORMAL.Value].ReadVec3().Select(v => { v.x = -v.x; return v; }));
+									normals.AddRange(accessors[primitive.attributes.NORMAL.Value].ReadVec3(true).Select(v => { v.x = -v.x; return v; }));
 								}
 
 								// Tangents - (X points left in GLTF)
 								if (primitive.attributes.TANGENT.HasValue) {
-									tangents.AddRange(accessors[primitive.attributes.TANGENT.Value].ReadVec4().Select(v => { v.y = -v.y; v.z = -v.z; return v; }));
+									tangents.AddRange(accessors[primitive.attributes.TANGENT.Value].ReadVec4(true).Select(v => { v.y = -v.y; v.z = -v.z; return v; }));
 								}
 
 								// Vertex colors
@@ -165,7 +173,7 @@ namespace Siccity.GLTFUtility {
 
 								// Weights
 								if (primitive.attributes.WEIGHTS_0.HasValue && primitive.attributes.JOINTS_0.HasValue) {
-									Vector4[] weights0 = accessors[primitive.attributes.WEIGHTS_0.Value].ReadVec4();
+									Vector4[] weights0 = accessors[primitive.attributes.WEIGHTS_0.Value].ReadVec4(true);
 									Vector4[] joints0 = accessors[primitive.attributes.JOINTS_0.Value].ReadVec4();
 									if (joints0.Length == weights0.Length) {
 										BoneWeight[] boneWeights = new BoneWeight[weights0.Length];
@@ -186,6 +194,8 @@ namespace Siccity.GLTFUtility {
 								} else {
 									if (weights != null) weights.AddRange(new BoneWeight[vertCount - weights.Count]);
 								}
+
+								
 
 								// UVs
 								ReadUVs(ref uv1, accessors, primitive.attributes.TEXCOORD_0, vertCount);
@@ -214,9 +224,12 @@ namespace Siccity.GLTFUtility {
 							if (primitive.targets != null) {
 								for (int k = 0; k < primitive.targets.Count; k++) {
 									BlendShape blendShape = new BlendShape();
-									blendShape.pos = GetMorphWeights(primitive.targets[k].POSITION, submeshVertexStart[i], finalVertCount, accessors);
+									blendShape.pos = GetMorphWeights(primitive.targets[k].POSITION, submeshVertexStart[i], finalVertCount, accessors, importScale);
 									blendShape.norm = GetMorphWeights(primitive.targets[k].NORMAL, submeshVertexStart[i], finalVertCount, accessors);
 									blendShape.tan = GetMorphWeights(primitive.targets[k].TANGENT, submeshVertexStart[i], finalVertCount, accessors);
+									blendShape.startvert = submeshVertexStart[i];
+									blendShape.vertcount = submeshVertexCount[i];
+									blendShape.prim = i;
 									if (hasTargetNames) blendShape.name = gltfMesh.extras.targetNames[k];
 									else blendShape.name = "morph-" + blendShapes.Count;
 									blendShapes.Add(blendShape);
@@ -226,13 +239,13 @@ namespace Siccity.GLTFUtility {
 					}
 				}
 
-				private Vector3[] GetMorphWeights(int? accessor, int vertStartIndex, int vertCount, GLTFAccessor.ImportResult[] accessors) {
+				private Vector3[] GetMorphWeights(int? accessor, int vertStartIndex, int vertCount, GLTFAccessor.ImportResult[] accessors, float importScale = 1.0f) {
 					if (accessor.HasValue) {
 						if (accessors[accessor.Value] == null) {
 							Debug.LogWarning("Accessor is null");
 							return new Vector3[vertCount];
 						}
-						Vector3[] accessorData = accessors[accessor.Value].ReadVec3().Select(v => { v.x = -v.x; return v; }).ToArray();
+						Vector3[] accessorData = accessors[accessor.Value].ReadVec3(true).Select(v => { v.x = -v.x; v.x*=importScale; v.y*=importScale; v.z*=importScale; return v; }).ToArray();
 						if (accessorData.Length != vertCount) {
 							Vector3[] resized = new Vector3[vertCount];
 							Array.Copy(accessorData, 0, resized, vertStartIndex, accessorData.Length);
@@ -240,6 +253,8 @@ namespace Siccity.GLTFUtility {
 						} else return accessorData;
 					} else return new Vector3[vertCount];
 				}
+
+				private Regex blendShapeRegex = new Regex("^(.+?)\\s*(?:\\(\\s*(\\d+)\\s*(?:of|\\/)\\s*(\\d+)\\s*\\)\\s*)?$");
 
 				public Mesh ToMesh() {
 					Mesh mesh = new Mesh();
@@ -283,9 +298,62 @@ namespace Siccity.GLTFUtility {
 
 					mesh.RecalculateBounds();
 
+					List<BlendShape> keep = new List<BlendShape>();
+					Dictionary<string, BlendShape> lookup = new Dictionary<string, BlendShape>();
+
+					for (int i = 0; i < blendShapes.Count; i++)
+					{
+						//Debug.Log($"Shape {blendShapes[i].name} for prim {blendShapes[i].prim}");
+						if (lookup.ContainsKey(blendShapes[i].name))
+						{
+							BlendShape comp = lookup[blendShapes[i].name];
+							for (int k = blendShapes[i].startvert; k < blendShapes[i].startvert+blendShapes[i].vertcount; k++)
+							{
+								comp.pos[k] = blendShapes[i].pos[k];
+								comp.norm[k] = blendShapes[i].norm[k];
+								comp.tan[k] = blendShapes[i].tan[k];
+							}
+						}
+						else
+                        {
+							BlendShape temp = new BlendShape();
+							temp.startvert = 0;
+							temp.vertcount = verts.Count;
+							temp.pos = new Vector3[verts.Count];
+							temp.norm = new Vector3[verts.Count];
+							temp.tan = new Vector3[verts.Count];
+							for (int k = 0; k < verts.Count; k++)
+                            {
+								temp.pos[k] = new Vector3(0, 0, 0);
+								temp.norm[k] = new Vector3(0, 0, 0);
+								temp.tan[k] = new Vector3(0, 0, 0);
+							}
+							for (int k = blendShapes[i].startvert; k < blendShapes[i].startvert + blendShapes[i].vertcount; k++)
+							{
+								temp.pos[k] = blendShapes[i].pos[k];
+								temp.norm[k] = blendShapes[i].norm[k];
+								temp.tan[k] = blendShapes[i].tan[k];
+							}
+							temp.name = blendShapes[i].name;
+							temp.prim = 0;
+							lookup.Add(blendShapes[i].name, temp);
+							keep.Add(temp);
+                        }
+					}
 					// Blend shapes
-					for (int i = 0; i < blendShapes.Count; i++) {
-						mesh.AddBlendShapeFrame(blendShapes[i].name, 1f, blendShapes[i].pos, blendShapes[i].norm, blendShapes[i].tan);
+
+					string blendShapeName;
+					float blendShapeWeight;
+					Match regexMatch;
+					for (int i = 0; i < keep.Count; i++) {
+						regexMatch = blendShapeRegex.Match(keep[i].name);
+
+						if (regexMatch.Groups[2].Value == "")
+							blendShapeWeight = 100f;
+						else
+							blendShapeWeight = 100f * (float.Parse(regexMatch.Groups[2].Value) / float.Parse(regexMatch.Groups[3].Value));
+
+						mesh.AddBlendShapeFrame(regexMatch.Groups[1].Value, blendShapeWeight, keep[i].pos, keep[i].norm, keep[i].tan);
 					}
 
 					if (normals.Count == 0 && onlyTriangles)
@@ -299,6 +367,9 @@ namespace Siccity.GLTFUtility {
 						mesh.tangents = tangents.ToArray();
 
 					mesh.name = name;
+
+					mesh.Optimize();
+
 					return mesh;
 				}
 
@@ -318,7 +389,7 @@ namespace Siccity.GLTFUtility {
 						if (uvs != null) uvs.AddRange(new Vector2[vertCount - uvs.Count]);
 						return;
 					}
-					Vector2[] _uvs = accessors[texcoord.Value].ReadVec2();
+					Vector2[] _uvs = accessors[texcoord.Value].ReadVec2(true);
 					FlipY(ref _uvs);
 					if (uvs == null) uvs = new List<Vector2>(_uvs);
 					else uvs.AddRange(_uvs);
@@ -329,6 +400,8 @@ namespace Siccity.GLTFUtility {
 						uv[i].y = 1 - uv[i].y;
 					}
 				}
+
+				
 			}
 
 			private MeshData[] meshData;
@@ -344,7 +417,7 @@ namespace Siccity.GLTFUtility {
 
 					meshData = new MeshData[meshes.Count];
 					for (int i = 0; i < meshData.Length; i++) {
-						meshData[i] = new MeshData(meshes[i], accessorTask.Result, bufferViewTask.Result);
+						meshData[i] = new MeshData(meshes[i], accessorTask.Result, bufferViewTask.Result, importSettings.unitScale);
 					}
 				});
 			}
@@ -367,7 +440,6 @@ namespace Siccity.GLTFUtility {
 					Result[i] = new ImportResult();
 					Result[i].mesh = meshData[i].ToMesh();
 					Result[i].materials = new Material[meshes[i].primitives.Count];
-					
 					for (int k = 0; k < meshes[i].primitives.Count; k++) {
 						int? matIndex = meshes[i].primitives[k].material;
 						if (matIndex.HasValue && materialTask.Result != null && materialTask.Result.Count() > matIndex.Value) {

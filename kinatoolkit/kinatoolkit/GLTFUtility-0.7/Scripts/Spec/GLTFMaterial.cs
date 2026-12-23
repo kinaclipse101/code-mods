@@ -2,12 +2,12 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using kinatoolkit.patches.basegame;
 using Newtonsoft.Json;
 using Siccity.GLTFUtility.Converters;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Scripting;
+using Newtonsoft.Json.Linq;
 
 namespace Siccity.GLTFUtility {
 	// https://github.com/KhronosGroup/glTF/blob/master/specification/2.0/README.md#material
@@ -29,6 +29,7 @@ namespace Siccity.GLTFUtility {
 		public float alphaCutoff = 0.5f;
 		public bool doubleSided = false;
 		public Extensions extensions;
+		public JObject extras;
 
 		public class ImportResult {
 			public Material material;
@@ -77,7 +78,7 @@ namespace Siccity.GLTFUtility {
 			}
 			// Emissive factor
 			if (emissiveFactor != Color.black) {
-				//mat.SetColor("_EmissionColor", emissiveFactor);
+				mat.SetColor("_EmissionColor", emissiveFactor);
 				mat.EnableKeyword("_EMISSION");
 			}
 			// Emissive texture
@@ -133,11 +134,13 @@ namespace Siccity.GLTFUtility {
 
 			public IEnumerator CreateMaterial(GLTFTexture.ImportResult[] textures, AlphaMode alphaMode, ShaderSettings shaderSettings, Action<Material> onFinish) {
 				// Shader
-				Shader sh = Shader.Find("Hopoo Games/Deferred/Standard");
+				Shader sh = null;
+				if (alphaMode == AlphaMode.BLEND) sh = shaderSettings.MetallicBlend;
+				else sh = shaderSettings.Metallic;
 
 				// Material
 				Material mat = new Material(sh);
-				//mat.color = baseColorFactor;
+				mat.color = baseColorFactor;
 				mat.SetFloat("_Metallic", metallicFactor);
 				mat.SetFloat("_Roughness", roughnessFactor);
 
@@ -180,7 +183,7 @@ namespace Siccity.GLTFUtility {
 
 				// After the texture and color is extracted from the glTFObject
 				if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", mat.mainTexture);
-				//if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", baseColorFactor);
+				if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", baseColorFactor);
 				onFinish(mat);
 			}
 		}
@@ -205,8 +208,8 @@ namespace Siccity.GLTFUtility {
 
 				// Material
 				Material mat = new Material(sh);
-				//mat.color = diffuseFactor;
-				//mat.SetColor("_SpecColor", specularFactor);
+				mat.color = diffuseFactor;
+				mat.SetColor("_SpecColor", specularFactor);
 				mat.SetFloat("_GlossyReflections", glossinessFactor);
 
 				// Assign textures
