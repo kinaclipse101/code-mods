@@ -16,7 +16,7 @@ namespace SpawnCardEditor
         private const string PluginGUID = PluginAuthor + "." + PluginName;
         private const string PluginAuthor = "kina";
         private const string PluginName = "SpawnCardEditor";
-        private const string PluginVersion = "1.0.0";
+        private const string PluginVersion = "1.0.1";
         
         private static SpawnCardEditor instance;
         private static Dictionary<string, ConfigEntry<int>> configInts = [];
@@ -58,6 +58,7 @@ namespace SpawnCardEditor
                     {
                         var category = ClassicStageInfo.instance.interactableCategories.categories[i];
                         string configName = string.Format(SelectionNameFormat, category.name, nameof(category.selectionWeight));
+                        configName = RemoveSpacesAndAlike(configName);
                         
                         builder.Clear();
                         builder.Append("contents :");
@@ -191,6 +192,7 @@ namespace SpawnCardEditor
             try
             {
                 sectionName = RemoveSpacesAndAlike(sectionName);
+                configName = RemoveSpacesAndAlike(configName);
                 builder.Clear();
                 builder.Append(sectionName);
                 builder.Append(configName);
@@ -219,6 +221,7 @@ namespace SpawnCardEditor
             try
             {
                 sectionName = RemoveSpacesAndAlike(sectionName);
+                configName = RemoveSpacesAndAlike(configName);
                 builder.Clear();
                 builder.Append(sectionName);
                 builder.Append(configName);
@@ -247,6 +250,7 @@ namespace SpawnCardEditor
             try
             {
                 sectionName = RemoveSpacesAndAlike(sectionName);
+                configName = RemoveSpacesAndAlike(configName);
                 builder.Clear();
                 builder.Append(sectionName);
                 builder.Append(configName);
