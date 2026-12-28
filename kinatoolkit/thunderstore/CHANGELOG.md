@@ -1,3 +1,6 @@
+## 0.2.1
+- expanded runtime asset loading with ``load_model`` ,.,. lets you load a gltf model and see edits in real time ,.,.
+
 ## 0.2.0
 - added runtime texture loading .,,. 
 - updated ``play_sound`` sound list with dlc4 ,..,

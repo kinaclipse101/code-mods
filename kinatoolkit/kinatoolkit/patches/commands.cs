@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
+using BepInEx;
 using kinatoolkit.patches.basegame;
 using RoR2;
 using UnityEngine;
@@ -16,6 +18,7 @@ using RoR2.UI;
 using UnityEngine.AddressableAssets;
 using UnityEngine.Networking;
 using Object = UnityEngine.Object;
+using Path = System.IO.Path;
 
 namespace kinatoolkit.patches;
 
@@ -47,6 +50,13 @@ public static class commands
         parser.RegisterStaticVariable("ai", MasterCatalog.allAiMasters.Select(i => $"{(int)i.masterIndex}|{i.name}|{StringFinder.GetLangInvar(StringFinder.GetMasterName(i))}"), 1);
         parser.RegisterStaticVariable("soundID", soundIDs.soundID.Keys, 1);
         parser.RegisterStaticVariable("effect", EffectCatalog.entries.Select(i => i.prefabName), 1);
+        
+        var test = Directory.GetFiles(Path.Combine(Paths.ConfigPath, "kinaToolkit", "runtimeAssets"), "*.*").Where(file => file.EndsWith(".glb") || file.EndsWith(".gltf")).Select(str => Path.GetRelativePath(Path.Combine(Paths.ConfigPath, "kinaToolkit", "runtimeAssets"), str));
+        foreach (var str in test)
+        {
+            Debug.Log(str);
+        }
+        parser.RegisterStaticVariable("model", test, 1);
         
         parser.Scan(System.Reflection.Assembly.GetExecutingAssembly());
     }
