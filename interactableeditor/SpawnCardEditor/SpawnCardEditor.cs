@@ -16,7 +16,7 @@ namespace SpawnCardEditor
         private const string PluginGUID = PluginAuthor + "." + PluginName;
         private const string PluginAuthor = "kina";
         private const string PluginName = "SpawnCardEditor";
-        private const string PluginVersion = "1.0.1";
+        private const string PluginVersion = "1.0.2";
         
         private static SpawnCardEditor instance;
         private static Dictionary<string, ConfigEntry<int>> configInts = [];
@@ -52,36 +52,47 @@ namespace SpawnCardEditor
                 string sectionName = string.Format(SelectionSectionFormat, stageName);
                 sectionName = RemoveSpacesAndAlike(sectionName);
     
-                if (ClassicStageInfo.instance && ClassicStageInfo.instance.interactableCategories)
+                if (ClassicStageInfo.instance?.interactableDccsPool)
                 {
-                    for (int i = 0; i < ClassicStageInfo.instance.interactableCategories.categories.Length; i++)
+                    foreach (var dccsCategory in ClassicStageInfo.instance.interactableDccsPool.poolCategories)
                     {
-                        var category = ClassicStageInfo.instance.interactableCategories.categories[i];
-                        string configName = string.Format(SelectionNameFormat, category.name, nameof(category.selectionWeight));
-                        configName = RemoveSpacesAndAlike(configName);
-                        
-                        builder.Clear();
-                        builder.Append("contents :");
-                        foreach (var card in category.cards)
+                        foreach (var poolEntry in dccsCategory.alwaysIncluded)
                         {
-                            builder.Append(card.spawnCard.name);
-                            builder.Append(", ");
+                            StageDCCS(sectionName, poolEntry.dccs);
                         }
-                        
-                        builder2.Clear();
-                        builder2.Append(sectionName);
-                        builder2.Append(configName);
-                        
-                        if (!configFloats.TryGetValue(builder2.ToString(), out var configEntry))
+                        foreach (var poolEntry in dccsCategory.includedIfConditionsMet)
                         {
-                            configEntry = instance.Config.Bind(sectionName,
-                                configName,
-                                category.selectionWeight,
-                                builder.ToString());
+                            StageDCCS(sectionName, poolEntry.dccs);
                         }
-                        
-                        ClassicStageInfo.instance.interactableCategories.categories[i].selectionWeight = configEntry.Value;
+                        foreach (var poolEntry in dccsCategory.alwaysIncluded)
+                        {
+                            StageDCCS(sectionName, poolEntry.dccs);
+                        }
                     }
+                }
+                
+                if (ClassicStageInfo.instance?.monsterDccsPool)
+                {
+                    foreach (var dccsCategory in ClassicStageInfo.instance.monsterDccsPool.poolCategories)
+                    {
+                        foreach (var poolEntry in dccsCategory.alwaysIncluded)
+                        {
+                            StageDCCS(sectionName, poolEntry.dccs);
+                        }
+                        foreach (var poolEntry in dccsCategory.includedIfConditionsMet)
+                        {
+                            StageDCCS(sectionName, poolEntry.dccs);
+                        }
+                        foreach (var poolEntry in dccsCategory.alwaysIncluded)
+                        {
+                            StageDCCS(sectionName, poolEntry.dccs);
+                        }
+                    }
+                }
+
+                if (ClassicStageInfo.instance?.interactableCategories)
+                {
+                    StageDCCS(sectionName, ClassicStageInfo.instance.interactableCategories);
                     
                     for (int i = 0; i < ClassicStageInfo.instance.interactableCategories.categories.Length; i++)
                     {
@@ -90,37 +101,13 @@ namespace SpawnCardEditor
                             ConfigCard(stageName, card);
                         }
                     }
+                }
+                
+                if (ClassicStageInfo.instance?.monsterCategories)
+                {
+                    StageDCCS(sectionName, ClassicStageInfo.instance.monsterCategories);
                     
-                    for (int i = 0; i < ClassicStageInfo.instance.monsterCategories?.categories.Length; i++)
-                    {
-                        var category = ClassicStageInfo.instance.monsterCategories.categories[i];
-                        string configName = string.Format(SelectionNameFormat, category.name, nameof(category.selectionWeight));
-                        
-                        builder.Clear();
-                        builder.Append("contents : ");
-                        foreach (var card in category.cards)
-                        {
-                            builder.Append(card.spawnCard.name);
-                            builder.Append(", ");
-                        }
-                        
-                        builder2.Clear();
-                        builder2.Append(sectionName);
-                        builder2.Append(configName);
-                        
-                        if (!configFloats.TryGetValue(builder2.ToString(), out var configEntry))
-                        {
-                            configEntry = instance.Config.Bind(sectionName,
-                                configName,
-                                category.selectionWeight,
-                                builder.ToString());
-                        }
-                        
-                        ClassicStageInfo.instance.monsterCategories.categories[i].selectionWeight = configEntry.Value;
-                    }
-
-                    
-                    for (int i = 0; i < ClassicStageInfo.instance.monsterCategories?.categories.Length; i++)
+                    for (int i = 0; i < ClassicStageInfo.instance.monsterCategories.categories.Length; i++)
                     {
                         foreach (var card in ClassicStageInfo.instance.monsterCategories.categories[i].cards)
                         {
@@ -136,6 +123,38 @@ namespace SpawnCardEditor
             }
 
             return orig(self);
+
+            void StageDCCS(string sectionName, DirectorCardCategorySelection dccs)
+            {
+                for (int i = 0; i < dccs.categories.Length; i++)
+                {
+                    var category = dccs.categories[i];
+                    string configName = string.Format(SelectionNameFormat, category.name, nameof(category.selectionWeight));
+                    configName = RemoveSpacesAndAlike(configName);
+                        
+                    builder.Clear();
+                    builder.Append("contents :");
+                    foreach (var card in category.cards)
+                    {
+                        builder.Append(card.spawnCard.name);
+                        builder.Append(", ");
+                    }
+                        
+                    builder2.Clear();
+                    builder2.Append(sectionName);
+                    builder2.Append(configName);
+                        
+                    if (!configFloats.TryGetValue(builder2.ToString(), out var configEntry))
+                    {
+                        configEntry = instance.Config.Bind(sectionName,
+                            configName,
+                            category.selectionWeight,
+                            builder.ToString());
+                    }
+                        
+                    dccs.categories[i].selectionWeight = configEntry.Value;
+                }
+            }
         }
 
         private static void ConfigCard(string stageName, DirectorCard card)
