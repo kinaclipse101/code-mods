@@ -53,4 +53,13 @@ public static class Utils
         ModSettingsManager.AddOption(keyBindOption);
     }
 
+    public static float InverseHyperbolicScaling(float baseValue, float additionalValue, float maxValue, int itemCount)
+    {
+        return baseValue + (maxValue - baseValue) * (1 - 1 / (1 + additionalValue * (itemCount - 1)));
+    }
+
+    public static float InverseHyperbolicScaling(float maxValue, float midpoint, float inputValue)
+    {
+        return maxValue * (1 - 1 / (1 + (1/midpoint) * inputValue));
+    }
 }

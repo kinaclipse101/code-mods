@@ -23,6 +23,8 @@ namespace ExamplePlugin
         private static SkillDef huntressDefaultPrimary;
 
         private static bool UHRInstalled => Chainloader.PluginInfos.ContainsKey("iDeathHD.UnityHotReload");
+
+        private static Texture rainTex;
         
         public void Awake()
         {
