@@ -77,11 +77,11 @@ public static class Utils
         h = (h + hsv.hue / 360f) % 1f;
         if (h < 0f) h += 1f;
         if(useValue)
-            v += hsv.value/100f;
+            v += hsv.value;
         if (hsv.multiplySat)
             s *= hsv.saturation;
         else
-            s += hsv.saturation/100f;
+            s += hsv.saturation;
 
         Color newColor = UnityEngine.Color.HSVToRGB(h, s, v);
         newColor.a = color.a;
@@ -114,16 +114,21 @@ public static class Utils
         public RecoloredSkinJson skinJson = skinJson;
     }
     
-    public static void RecolorMaterial(ref Material recoloredMat, Material origMat, List<MatTexture> replacementHSV, RecoloredSkinJson recoloredSkinJson, bool dontAdd = false, bool useValue = true)
+    // public static void RecolorMaterial(ref Material recoloredMat, Material origMat, List<MatTexture> replacementHSV, RecoloredSkinJson recoloredSkinJson, bool dontAdd = false, bool useValue = true)
+    // {
+    //     foreach (var matReplacement in replacementHSV)
+    //     {
+    //         RecolorMaterial(ref recoloredMat, origMat, matReplacement, recoloredSkinJson, dontAdd, useValue);
+    //     }
+    // }
+    
+    public static void RecolorMaterial(ref Material recoloredMat, Material origMat, ReplacementHSV hsv, RecoloredSkinJson recoloredSkinJson, bool dontAdd = false, bool useValue = true)
     {
-        foreach (var matReplacement in replacementHSV)
-        {
-            RecolorMaterial(ref recoloredMat, origMat, matReplacement, recoloredSkinJson, dontAdd, useValue);
-        }
+        Utils.RecolorMaterial(ref recoloredMat, origMat, new MatReplacement() { baseHSV = hsv }, recoloredSkinJson, dontAdd, useValue);
     }
     
     public static Dictionary<RecoloredSkinJson, SkinJsonMats> recoloredMats = [];
-    public static void RecolorMaterial(ref Material recoloredMat, Material origMat, MatTexture matTextureConfig, RecoloredSkinJson recoloredSkinJson, bool dontAdd = false, bool useValue = true)
+    public static void RecolorMaterial(ref Material recoloredMat, Material origMat, MatReplacement mattest, RecoloredSkinJson recoloredSkinJson, bool dontAdd = false, bool useValue = true, bool adjustValues = true)
     {
         try
         {
@@ -146,33 +151,34 @@ public static class Utils
             }
             
             Log.Debug($"recoloring mat {origMat.name} on skinjson {recoloredSkinJson.baseSkinBody}");
+            Log.Debug($"adjust values ? {adjustValues}");
             
-            RecolorTexture(recoloredMat, MainTex, recoloredSkinJson, replacementHSV, dontAdd, useValue);
-            RecolorTexture(recoloredMat, EmTex, recoloredSkinJson, replacementHSV, dontAdd, useValue);
-            RecolorTexture(recoloredMat, RemapTex, recoloredSkinJson, replacementHSV, dontAdd, useValue);
-            RecolorTexture(recoloredMat, FresnelRamp, recoloredSkinJson, replacementHSV, dontAdd, useValue);
-            RecolorTexture(recoloredMat, FlowRamp, recoloredSkinJson, replacementHSV, dontAdd, useValue);
-            RecolorTexture(recoloredMat, MatCapTexture, recoloredSkinJson, replacementHSV, dontAdd, useValue);
-            RecolorTexture(recoloredMat, PrimaryMistTexture, recoloredSkinJson, replacementHSV, dontAdd, useValue);
-            RecolorTexture(recoloredMat, SecondaryMistTexture, recoloredSkinJson, replacementHSV, dontAdd, useValue);
-            RecolorTexture(recoloredMat, CausticsTextureA, recoloredSkinJson, replacementHSV, dontAdd, useValue);
-            RecolorTexture(recoloredMat, CausticsTextureB, recoloredSkinJson, replacementHSV, dontAdd, useValue);
-            RecolorTexture(recoloredMat, PrintRamp, recoloredSkinJson, replacementHSV, dontAdd, useValue);
+            RecolorTexture(recoloredMat, MainTex, recoloredSkinJson, mattest, dontAdd, useValue, adjustValues);
+            RecolorTexture(recoloredMat, EmTex, recoloredSkinJson, mattest, dontAdd, useValue, adjustValues);
+            RecolorTexture(recoloredMat, RemapTex, recoloredSkinJson, mattest, dontAdd, useValue, adjustValues);
+            RecolorTexture(recoloredMat, FresnelRamp, recoloredSkinJson, mattest, dontAdd, useValue, adjustValues);
+            RecolorTexture(recoloredMat, FlowRamp, recoloredSkinJson, mattest, dontAdd, useValue, adjustValues);
+            RecolorTexture(recoloredMat, MatCapTexture, recoloredSkinJson, mattest, dontAdd, useValue, adjustValues);
+            RecolorTexture(recoloredMat, PrimaryMistTexture, recoloredSkinJson, mattest, dontAdd, useValue, adjustValues);
+            RecolorTexture(recoloredMat, SecondaryMistTexture, recoloredSkinJson, mattest, dontAdd, useValue, adjustValues);
+            RecolorTexture(recoloredMat, CausticsTextureA, recoloredSkinJson, mattest, dontAdd, useValue, adjustValues);
+            RecolorTexture(recoloredMat, CausticsTextureB, recoloredSkinJson, mattest, dontAdd, useValue, adjustValues);
+            RecolorTexture(recoloredMat, PrintRamp, recoloredSkinJson, mattest, dontAdd, useValue, adjustValues);
         
-            TryRecolorColor(recoloredMat, Color, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, EmColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, TintColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, WireframeColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, VertColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, MainColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, GlowColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, MatCapColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, PrimaryColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, SecondaryColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, CausticsColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, FresnelColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, InnerGlowColor, replacementHSV, useValue);
-            TryRecolorColor(recoloredMat, FlashColor, replacementHSV, useValue);
+            TryRecolorColor(recoloredMat, Color, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, EmColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, TintColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, WireframeColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, VertColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, MainColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, GlowColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, MatCapColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, PrimaryColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, SecondaryColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, CausticsColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, FresnelColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, InnerGlowColor, recoloredSkinJson, mattest, useValue);
+            TryRecolorColor(recoloredMat, FlashColor, recoloredSkinJson, mattest, useValue);
             
             jsonMats.recoloredMats.Add(origMat, recoloredMat);
         }
@@ -183,16 +189,36 @@ public static class Utils
         }
     }
 
-    private static async Task RecolorTexture(Material mat, int nameID, RecoloredSkinJson skinJson, ReplacementHSV replacementHSV, bool dontAdd, bool useValue = true)
+    private static async Task RecolorTexture(Material mat, int nameID, RecoloredSkinJson skinJson, MatReplacement mattest, bool dontAdd, bool useValue = true, bool adjustValues = true)
     {
-        if (!mat.HasTexture(PrintRamp) || !mat.GetTexture(PrintRamp)) return;
-        mat.SetTexture(nameID, await hsvModifyTexture(mat.GetTexture(nameID) as Texture2D, skinJson, replacementHSV, dontAdd, useValue));
+        if (!mat.HasTexture(nameID) || !mat.GetTexture(nameID)) return;
+        Texture2D texture = mat.GetTexture(nameID) as Texture2D;
+        
+        if (!mattest.specificTextureHSVOverrides.TryGetValue(nameID, out var matTextureHSV))
+        {
+            matTextureHSV = new MatTexture() { hsv = skinJson.hsv };
+            if (adjustValues)
+            {
+                matTextureHSV.hsv.hue /= 10000f;
+                matTextureHSV.hsv.value /= 10000f;
+            }
+            mattest.specificTextureHSVOverrides.Add(nameID, matTextureHSV);
+        }
+        
+        mat.SetTexture(nameID, await hsvModifyTexture(texture, skinJson, matTextureHSV.hsv, dontAdd, useValue));
     }
     
-    private static void TryRecolorColor(Material mat, int nameID, MatTexture matTextureConfig, bool useValue = true)
+    private static void TryRecolorColor(Material mat, int nameID, RecoloredSkinJson skinJson, MatReplacement mattest, bool useValue = true)
     {
         if (!mat.HasColor(nameID)) return;
-        mat.SetColor(nameID, RecolorColor(matTextureConfig.hue, mat.GetColor(nameID), useValue));
+        
+        if (!mattest.specificColorHSVOverrides.TryGetValue(nameID, out var matTextureHSV))
+        {
+            matTextureHSV = skinJson.hsv;
+            mattest.specificColorHSVOverrides.Add(nameID, skinJson.hsv);
+        }
+        
+        mat.SetColor(nameID, RecolorColor(matTextureHSV, mat.GetColor(nameID), useValue));
     }
 
     public static string bwTexturesSaved = Path.Combine(Path.GetDirectoryName(Paths.BepInExConfigPath)!, "skintextures", "bwTextures.json");
@@ -212,8 +238,9 @@ public static class Utils
         {
             textureFileName = $"{texture.name}_Recolor_BW.png";
             texturePath = Path.Combine(RecoloredSkinManager.textureDirs, textureFileName);
+            return texture;
         }
-
+        
         if (File.Exists(texturePath))
         {
             if (!RecoloredSkinManager.loadedSkinTextures.TryGetValue(texturePath, out returnTexture))
@@ -246,8 +273,8 @@ public static class Utils
                 Color newColor = RecolorColor(new ReplacementHSV()
                 {
                     hue = replacementHSV.hue,
-                    saturation = replacementHSV.saturation/100f,
-                    value = replacementHSV.value/100f,
+                    saturation = replacementHSV.saturation,
+                    value = replacementHSV.value,
                     multiplySat = replacementHSV.multiplySat,
                 }, pixelColor, useValue);
                 texPixels[i] = newColor;
@@ -445,4 +472,40 @@ public static class Utils
     private static readonly int InnerGlowColor = Shader.PropertyToID("_InnerGlowColor");
     private static readonly int FlashColor = Shader.PropertyToID("_FlashColor");
 
+    public static Dictionary<int, string> shaderIDToHuman = [];
+    private static bool createdDict = false;
+    public static string GetIdHumanName(int id)
+    {
+        if (!createdDict)
+        {
+            shaderIDToHuman.TryAdd(MainTex, "MainTex");
+            shaderIDToHuman.TryAdd(RemapTex, "RemapTex");
+            shaderIDToHuman.TryAdd(EmTex, "EmTex");
+            shaderIDToHuman.TryAdd(FresnelRamp, "FresnelRamp");
+            shaderIDToHuman.TryAdd(EmColor, "EmColor");
+            shaderIDToHuman.TryAdd(Color, "Color");
+            shaderIDToHuman.TryAdd(TintColor, "TintColor");
+            shaderIDToHuman.TryAdd(WireframeColor, "WireframeColor");
+            shaderIDToHuman.TryAdd(VertColor, "VertColor");
+            shaderIDToHuman.TryAdd(MatCapTexture, "MatCapTexture");
+            shaderIDToHuman.TryAdd(PrimaryMistTexture, "PrimaryMistTexture");
+            shaderIDToHuman.TryAdd(SecondaryMistTexture, "SecondaryMistTexture");
+            shaderIDToHuman.TryAdd(CausticsTextureA, "CausticsTextureA");
+            shaderIDToHuman.TryAdd(CausticsTextureB, "CausticsTextureB");
+            shaderIDToHuman.TryAdd(PrintRamp, "PrintRamp");
+            shaderIDToHuman.TryAdd(FlowRamp, "FlowRamp");
+            shaderIDToHuman.TryAdd(MainColor, "MainColor");
+            shaderIDToHuman.TryAdd(GlowColor, "GlowColor");
+            shaderIDToHuman.TryAdd(MatCapColor, "MatCapColor");
+            shaderIDToHuman.TryAdd(PrimaryColor, "PrimaryColor");
+            shaderIDToHuman.TryAdd(SecondaryColor, "SecondaryColor");
+            shaderIDToHuman.TryAdd(CausticsColor, "CausticsColor");
+            shaderIDToHuman.TryAdd(FresnelColor, "FresnelColor");
+            shaderIDToHuman.TryAdd(InnerGlowColor, "InnerGlowColor");
+            shaderIDToHuman.TryAdd(FlashColor, "FlashColor");
+            createdDict = true;
+        }
+
+        return shaderIDToHuman.GetValueOrDefault(id, "invalid");
+    }
 }

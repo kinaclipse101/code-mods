@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using BepInEx;
+using DebugToolkit;
 using Newtonsoft.Json;
 using R2API;
 using RoR2;
@@ -23,6 +24,9 @@ public class Commands
     {
         RoR2.Run.onRunStartGlobal += run => { CleanupTempSkin(); };
         RoR2.Run.onRunDestroyGlobal += run => { CleanupTempSkin(); };
+        
+        AutoCompleteParser parser = new AutoCompleteParser();
+        parser.Scan(System.Reflection.Assembly.GetExecutingAssembly());
     }
 
     public static void CleanupTempSkin(ModelSkinController skinController = null)
@@ -84,7 +88,9 @@ public class Commands
     }
     
     public static int originalSkinIndex = -1;
+    
     [ConCommand(commandName = "recolor_skin_new", flags = ConVarFlags.None, helpText = "recolor current skins.,,.")]
+    [AutoComplete("Requires 3 arguments: {hue} {sat} {val} {multiplySat} {useValue} {adjustSatAndVal}")]
     public static void recolorSkin(ConCommandArgs args)
     {
         ModelSkinController skinController = Utils.GetModelLocator(args.GetSenderBody().gameObject);
@@ -95,48 +101,19 @@ public class Commands
             originalSkinIndex = currentIndex;
         SkinDef baseSkin = skinController.skins[originalSkinIndex];
         
-        float HSVsat = 0;
-        float HSVvalue = 0;
-        bool multiplySaturation = false;
-        if (float.TryParse(args[0], out float HSVhue))
-        {
-            if (args.Count >= 2)
-            {
-                HSVsat = float.Parse(args[1]);
-            }
-        
-            if (args.Count >= 3)
-            {
-                HSVvalue = float.Parse(args[2]);
-            }
+        float? HSVhue = args.TryGetArgFloat(0);
+        float? HSVsat = args.TryGetArgFloat(1);
+        float? HSVvalue = args.TryGetArgFloat(2);
 
-            if (args.Count >= 4)
-            {
-                multiplySaturation = bool.Parse(args[3]);
-            }
-        }
-        else
+        if (!HSVhue.HasValue || !HSVsat.HasValue || !HSVvalue.HasValue)
         {
-            if (args.Count >= 2)
-            {
-                HSVhue = float.Parse(args[1]);
-            }
-        
-            if (args.Count >= 3)
-            {
-                HSVsat = float.Parse(args[2]);
-            }
-        
-            if (args.Count >= 4)
-            {
-                HSVvalue = float.Parse(args[3]);
-            }
-            
-            if (args.Count >= 5)
-            {
-                multiplySaturation = bool.Parse(args[4]);
-            }
+            Debug.LogError("didnt give hue saturation or value ,..,");
+            return;
         }
+
+        bool? multiplySaturation = args.TryGetArgBool(3);
+        bool? useValue = args.TryGetArgBool(4);
+        bool? adjustValues = args.TryGetArgBool(5);
 
         Log.Debug("base skin = " + baseSkin.name);
         SkinDef newSkin = Object.Instantiate(baseSkin);
@@ -149,17 +126,17 @@ public class Commands
             prefix = "",
             hsv = new ReplacementHSV()
             {
-                hue = HSVhue,
-                saturation = HSVsat,
-                value = HSVvalue,
-                multiplySat = multiplySaturation
+                hue = HSVhue.Value,
+                saturation = HSVsat.Value,
+                value = HSVvalue.Value,
+                multiplySat = multiplySaturation.HasValue && multiplySaturation.Value
             },
         };
         vfxJson = skinJson;
         vfxSkinDef = newSkin;
 
         RecoloredSkinManager.recoloredSkinDefs.Add(newSkin, skinJson);
-        RunVFXTasks(args, newSkin, baseSkin, skinJson, skinController, true);
+        RunVFXTasks(args, newSkin, baseSkin, skinJson, skinController, true, adjustValues.HasValue && adjustValues.Value, useValue.HasValue && useValue.Value);
     }
     
     [ConCommand(commandName = "recolor_skin_new_vfx", flags = ConVarFlags.None, helpText = "recolor current skins.,,.")]
@@ -323,10 +300,10 @@ public class Commands
         RunVFXTasks(args, newSkin, baseSkin, skinJson, skinController);
     }
 
-    private static async void RunVFXTasks(ConCommandArgs args, SkinDef newSkin, SkinDef baseSkin, RecoloredSkinJson skinJson, ModelSkinController skinController, bool recolor = false)
+    private static async void RunVFXTasks(ConCommandArgs args, SkinDef newSkin, SkinDef baseSkin, RecoloredSkinJson skinJson, ModelSkinController skinController, bool recolor = false, bool adjustValues = true, bool useValue = true)
     {
         if(recolor)
-            await RecoloredSkinManager.skinRecolor(skinJson, newSkin, true);
+            await RecoloredSkinManager.skinRecolor(skinJson, newSkin, true, null, adjustValues, useValue);
         else
             await Materials.LoadSkinDefParams(newSkin, baseSkin);
         

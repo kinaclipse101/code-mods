@@ -30,7 +30,7 @@ public static class Generic
 {
     public static void Hook()
     {
-        Harmony harmony = new Harmony(SkinRecolor.instance.Info.Metadata.GUID);
+        Harmony harmony = new Harmony(SkinToolkit.instance.Info.Metadata.GUID);
         harmony.CreateClassProcessor(typeof(ROOFixNRE)).Patch(); // lma ,..o.
         
         IL.RoR2.Projectile.ProjectileExplosion.DetonateServer += ProjectileImpactExplosionOnDetonate;

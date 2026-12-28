@@ -16,7 +16,7 @@ namespace SkinToolkit.SkinManager;
 
 public static class Materials
 {
-    public static async Task MeshMatReplacements(RecoloredSkinJson recoloredSkinJson, bool dontAdd, SkinDef recoloredSkinDef, SkinDef originalSkin, GameObject body)
+    public static async Task MeshMatReplacements(RecoloredSkinJson recoloredSkinJson, bool dontAdd, SkinDef recoloredSkinDef, SkinDef originalSkin, GameObject body, bool adjustValues, bool useValue)
     {
         Log.Debug($"getting mat meshes for {originalSkin.name} for {recoloredSkinDef.name}");
         
@@ -69,7 +69,7 @@ public static class Materials
                         configName = configName,
                         matPath = matPath,
                         baseHSV = recoloredSkinJson.hsv,
-                        specificHSVs = []
+                        specificTextureHSVOverrides = []
                     };
                     recoloredSkinJson.matReplacements.Add(matre);
                     newRenderers.Add(renderer);
@@ -86,7 +86,7 @@ public static class Materials
                         configName = configName,
                         matPath = matPath,
                         baseHSV = recoloredSkinJson.hsv,
-                        specificHSVs = []
+                        specificTextureHSVOverrides = []
                     };
                     recoloredSkinJson.matReplacements.Add(matre);
                     newRenderers.Add(renderer.renderer);
@@ -121,7 +121,7 @@ public static class Materials
                         configName = configName,
                         matPath = matPath,
                         baseHSV = recoloredSkinJson.hsv,
-                        specificHSVs = []
+                        specificTextureHSVOverrides = []
                     };
                     recoloredSkinJson.matReplacements.Add(matre);
                     newRenderers.Add(rendererInfoIterate.renderer);
@@ -131,10 +131,10 @@ public static class Materials
             List<Renderer> renderersReplaced = new List<Renderer>();
             foreach (var matReplacement in recoloredSkinJson.matReplacements)
             {
-                foreach (var matTexture in matReplacement.specificHSVs)
+                foreach (var matTexture in matReplacement.specificTextureHSVOverrides)
                 {
-                    var hsvOption = new HSVOption(matTexture.hue,
-                        matReplacement.configName,
+                    var hsvOption = new HSVOption(matTexture.Value.hsv,
+                        matReplacement.configName + Utils.GetIdHumanName(matTexture.Key),
                         recoloredSkinJson.sectionName,
                         $"mat replacement on base skin .,,. path {matReplacement.matPath}");
                     bool hasOption = false;
@@ -285,7 +285,7 @@ public static class Materials
                 
                 Material newMat = Object.Instantiate(baseMat);
                 //if (!matReplacement.specificHSVs.SameAsOriginal())
-                Utils.RecolorMaterial(ref newMat, baseMat, matReplacement, recoloredSkinJson, dontAdd);
+                Utils.RecolorMaterial(ref newMat, baseMat, matReplacement, recoloredSkinJson, dontAdd, false, adjustValues);
 
                 rendererInfo.renderer = renderer;
                 rendererInfo.defaultMaterial = newMat;
@@ -329,7 +329,7 @@ public static class Materials
                 configName = configName,
                 matPath = matPath,
                 baseHSV = hsv,
-                specificHSVs = [],
+                specificTextureHSVOverrides = [],
             };
             recoloredSkinJson.matReplacements.Add(matre);
         }
@@ -362,7 +362,7 @@ public static class Materials
 
         if (hsv == null)
         {
-            Log.Debug("aaa");
+            Log.Warning("aaa");
             return rendererInfo;
         }
         

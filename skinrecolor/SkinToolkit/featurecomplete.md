@@ -15,3 +15,6 @@ seeker ?? (m2 partial effects, util, alts seem to be fine )
 chef ? (glaze decal problem and alt util )
 operator ? (gun particle system not recolored, hover effect not, drone commands not)
 acolyte ? (reaper mode m2 and util, transform effect too)
+
+ideal
+lets you make hue shift parts of existing skins, create new recolors of skins and hue shift vfx to suit specific skins !!! also allows skin creators to specify hue shifted vfx for their skins ,.,.

@@ -45,7 +45,7 @@ public class RecoloredSkinContent : IContentPackProvider
             }
         }
 
-        if (SkinRecolor.effectRecolorCommand.Value)
+        if (SkinToolkit.effectRecolorCommand.Value)
         {
             for (int i = 0; i < 100; i++)
             {

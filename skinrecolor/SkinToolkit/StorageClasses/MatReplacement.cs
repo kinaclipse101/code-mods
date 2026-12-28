@@ -9,11 +9,12 @@ public class MatReplacement
     public string matPath;
     public string configName;
     public ReplacementHSV baseHSV;
-    public List<MatTexture> specificHSVs;
+    public Dictionary<int, MatTexture> specificTextureHSVOverrides = [];
+    public Dictionary<int, ReplacementHSV> specificColorHSVOverrides = [];
 }
 
 public class MatTexture
 {
-    public string texName;
-    public ReplacementHSV hue;
+    public ReplacementHSV hsv;
+    //this will have filters/etc, .,. 
 }

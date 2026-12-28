@@ -1,22 +1,15 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
-using Newtonsoft.Json;
-using R2API;
-using RoR2;
-using RoR2.ContentManagement;
+using SkinToolkit.Achievements;
 using SkinToolkit.RecoloredSkins;
 using UnityEngine;
-using UnityEngine.PlayerLoop;
 
 namespace SkinToolkit
 {
     [BepInDependency("iDeathHD.UnityHotReload", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInPlugin(PluginGUID, PluginName, PluginVersion)]
-    public class SkinRecolor : BaseUnityPlugin
+    public class SkinToolkit : BaseUnityPlugin
     {
         private const string PluginGUID = PluginAuthor + "." + PluginName;
         private const string PluginAuthor = "kina";
@@ -25,7 +18,7 @@ namespace SkinToolkit
 
         private static bool UHRInstalled => Chainloader.PluginInfos.ContainsKey("iDeathHD.UnityHotReload");
 
-        public static SkinRecolor instance;
+        public static SkinToolkit instance;
         public static ConfigEntry<bool> effectRecolorCommand;
         
         public void Awake()
@@ -36,6 +29,7 @@ namespace SkinToolkit
             RecoloredSkinManager.Start();
             SkinVFXManager.Hook();
             Commands.Hook();
+            AchievementTest.SetupJsonAchievements();
             //start loading vfx here rather than content addition so you can async 
             RoR2.Run.onRunStartGlobal += run =>
             {
@@ -53,8 +47,8 @@ namespace SkinToolkit
             {
                 if (UHRInstalled)
                 {
-                    Log.Debug(nameof(SkinRecolor) + ".dll");
-                    UHRSupport.hotReload(typeof(SkinRecolor).Assembly, System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Info.Location)!, nameof(SkinRecolor) + ".dll"));
+                    Log.Debug(nameof(SkinToolkit) + ".dll");
+                    UHRSupport.hotReload(typeof(SkinToolkit).Assembly, System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Info.Location)!, nameof(SkinToolkit) + ".dll"));
                 }
                 else
                 {

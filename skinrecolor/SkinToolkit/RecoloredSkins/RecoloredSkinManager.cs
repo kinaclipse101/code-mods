@@ -256,7 +256,7 @@ public static class RecoloredSkinManager
 
     private static List<SkinDef> replacedSkins = [];
     
-    public static async Task<SkinDef> skinRecolor(RecoloredSkinJson recoloredSkinJson, SkinDef skinDef = null, bool dontAdd = false, GameObject body = null)
+    public static async Task<SkinDef> skinRecolor(RecoloredSkinJson recoloredSkinJson, SkinDef skinDef = null, bool dontAdd = false, GameObject body = null, bool adjustValues = true, bool useValue = true)
     {
         try
         {
@@ -306,14 +306,7 @@ public static class RecoloredSkinManager
             }
             else
             {
-                if (skinDef != null)
-                {
-                    recoloredSkinDef = skinDef;
-                }
-                else
-                {
-                    recoloredSkinDef = Object.Instantiate(originalSkin);
-                }
+                recoloredSkinDef = skinDef != null ? skinDef : Object.Instantiate(originalSkin);
             }
             
             await Materials.LoadSkinDefParams(recoloredSkinDef, originalSkin);
@@ -321,7 +314,7 @@ public static class RecoloredSkinManager
             Log.Debug("abc 2");
             await SkinManager.Lights.LightReplacements(recoloredSkinJson, recoloredSkinDef, body, dontAdd);
             
-            await SkinManager.Materials.MeshMatReplacements(recoloredSkinJson, dontAdd, recoloredSkinDef, originalSkin, body);
+            await SkinManager.Materials.MeshMatReplacements(recoloredSkinJson, dontAdd, recoloredSkinDef, originalSkin, body, adjustValues, useValue);
             
             Log.Debug("abc 3");
             await GhostsAndVFX.ProjectileGhostReplacementsAndVFXOverrides(recoloredSkinJson, dontAdd, body, recoloredSkinDef);
